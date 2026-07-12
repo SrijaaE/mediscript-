@@ -1,0 +1,12 @@
+{
+    "images_processed": 100,
+    "word_accuracy_raw_ocr": 0.02,
+    "medicine_recognition_accuracy_validated": 0.09,
+    "average_ocr_confidence": 0.306,
+    "average_validation_confidence": 0.487,
+    "average_final_confidence": 0.415,
+    "average_processing_time_sec": 0.076,
+    "95th_percentile_time_sec": 0.107,
+    "accuracy_improvement": 0.07,
+    "manual_verification_required_count": 98
+}

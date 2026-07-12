@@ -1,0 +1,101 @@
+Image Name,Ground Truth,OCR Output,Validated Output,OCR Confidence,Validation Confidence,Final Confidence,Match,Processing Time (s)
+P4623.jpg,5% dns,S MS,Seruh Mups,0.236,0.429,0.351,False,0.133
+P4650.jpg,5% dns,69 WV,Axim CV,0.196,0.333,0.278,False,0.083
+P4704.jpg,5% dns,5,5,0.97,0.0,0.388,False,0.086
+P4730.jpg,5% dns,5/ DNS,HPR DS,0.176,0.5,0.371,False,0.079
+P4755.jpg,5% dns,54DNs,Neso,0.311,0.444,0.391,False,0.085
+P4781.jpg,5% dns,64: ONs,FONA,0.458,0.364,0.401,False,0.08
+P4914.jpg,5% dns,5y NS,X-ray C/S,0.123,0.429,0.307,False,0.063
+P4959.jpg,5% dns,6h Gs,hpr ds,0.223,0.545,0.416,False,0.08
+P5108.jpg,5% dns,"SL,0Hs",Lasix,0.292,0.364,0.335,False,0.068
+P1942.jpg,Aaxius,AnK,A-fun,0.113,0.5,0.345,False,0.075
+P3225.jpg,Abasaglar,Hayur,Hartman,0.041,0.5,0.317,False,0.079
+P4274.jpg,Abasaglar,HkaSgkdt,Histat,0.084,0.429,0.291,False,0.098
+P4547.jpg,abasaglar,Abumkh,Albumin,0.092,0.615,0.406,False,0.106
+P4596.jpg,abasaglar,W_,W_,0.132,0.0,0.053,False,0.107
+P0309.jpg,Abicon,N,N,0.748,0.0,0.299,False,0.113
+P5065.jpg,abicon max,Honhu,Nonum,0.13,0.6,0.412,False,0.086
+P0903.jpg,AC PR,Aell,Alanol,0.259,0.6,0.464,False,0.067
+P2821.jpg,Ace,Ae,Ae,0.281,0.0,0.112,False,0.05
+P3031.jpg,Ace,Al,Al,0.36,0.0,0.144,False,0.069
+P3911.jpg,Ace,Ac,Ac,0.684,0.0,0.274,False,0.082
+P4043.jpg,Ace,#ce,Ace,0.405,0.667,0.562,True,0.068
+P2614.jpg,Ace Power,Ku Vu,Exium Mups,0.356,0.4,0.382,False,0.063
+P3178.jpg,Ace power,klm),Beklo,0.205,0.444,0.349,False,0.086
+P2822.jpg,Ace XR,Ku KL ~,Nalbun - 2,0.09,0.353,0.248,False,0.091
+P4180.jpg,Acemox,"klm"")",Beklo,0.291,0.4,0.356,False,0.07
+P0735.jpg,acliz plus,)yldnt,Bildent,0.103,0.615,0.41,False,0.085
+P0744.jpg,acliz plus,Mhn,Morphin,0.068,0.6,0.387,False,0.098
+P0836.jpg,Acliz Plus,Gull,Gel,0.506,0.571,0.545,False,0.064
+P0941.jpg,Acliz Plus,Mtf,Qtof,0.224,0.571,0.432,False,0.09
+P1654.jpg,Acliz Plus,Aulhu,A-Flux,0.245,0.545,0.425,False,0.09
+P5025.jpg,acron,Aqton,Atozen,0.182,0.727,0.509,False,0.061
+P2415.jpg,Actilac,AsHc,Ace,0.231,0.571,0.435,False,0.065
+P2598.jpg,Actilac,Hhh,high,0.082,0.571,0.376,False,0.079
+P2715.jpg,Actilac,Aehlae],Alfane,0.218,0.615,0.456,False,0.078
+P5396.jpg,actilac,Klhe,K-flex,0.205,0.6,0.442,False,0.057
+P1329.jpg,Actrafid,Ackpd,Actrapid,0.584,0.615,0.603,False,0.067
+P1354.jpg,Actrafid,Ackapd,Actrapid,0.622,0.714,0.677,False,0.07
+P1548.jpg,Actrafid,Ack pd,Actrapid,0.166,0.571,0.409,False,0.073
+P2015.jpg,Actrafid,Acpj,Ace,0.53,0.571,0.555,False,0.073
+P2846.jpg,Actrapid,ACtKApIU,Amitip,0.182,0.429,0.33,False,0.064
+P3224.jpg,Actrapid,Achaa,Analac,0.344,0.545,0.465,False,0.064
+P3382.jpg,Actrapid,Acknu,Abicon,0.284,0.545,0.441,False,0.072
+P3409.jpg,Actrapid,d,d,0.312,0.0,0.125,False,0.098
+P3416.jpg,Actrapid,Mw,Mw,0.587,0.0,0.235,False,0.065
+P3418.jpg,Actrapid,Achwpl,Apeclo,0.104,0.5,0.342,False,0.061
+P3422.jpg,Actrapid,achae,alcet,0.022,0.6,0.369,False,0.078
+P3432.jpg,Actrapid,yl,yl,0.148,0.0,0.059,False,0.07
+P3499.jpg,Actrapid,Hhopu,Top,0.677,0.5,0.571,False,0.062
+P3518.jpg,Actrapid,Adhopu,drop,0.14,0.6,0.416,False,0.065
+P3543.jpg,Actrapid,"Mh""",Methox,0.185,0.444,0.341,False,0.066
+P4273.jpg,Actrapid,Ach8a,Asthma,0.404,0.545,0.489,False,0.068
+P4496.jpg,actrapid,kehuol,Megulol,0.119,0.615,0.417,False,0.068
+P4545.jpg,actrapid,Hepuypll,Megulol,0.123,0.533,0.369,False,0.065
+P4595.jpg,actrapid,Auic,Abicon,0.075,0.6,0.39,False,0.084
+P0462.jpg,Adora,Adna,Adora,0.22,0.667,0.488,True,0.077
+P0265.jpg,Adovas,Mwos,Monas,0.161,0.667,0.464,False,0.065
+P0532.jpg,Adovas,Hos,Rosu,0.404,0.571,0.504,False,0.073
+P3177.jpg,Alcet,AecdH,Alect,0.088,0.6,0.395,False,0.09
+P4782.jpg,aeropen,Hense^,fenisen,0.29,0.615,0.485,False,0.068
+P2436.jpg,Afix,Alx,Alfix,0.682,0.75,0.723,False,0.067
+P5232.jpg,afix,Afx,Afix,0.181,0.857,0.587,True,0.068
+P5304.jpg,afix,Afix,Afix,0.688,1.0,0.9,True,0.061
+P5421.jpg,afix,Afx,Afix,0.96,0.857,0.898,True,0.065
+P2418.jpg,A-Flux,A-Fluxt,A-Flux,0.484,0.923,0.748,True,0.071
+P2654.jpg,A-flux,0-Flux .,A-Flux,0.217,0.714,0.515,True,0.077
+P4260.jpg,Afrin,Alm,Alc,0.193,0.667,0.477,False,0.063
+P0783.jpg,A-fun,A-Kuo,A-fun,0.574,0.6,0.59,True,0.074
+P0530.jpg,Airmont,ANraxt,Normant,0.05,0.615,0.389,False,0.083
+P1189.jpg,Aislof max,AVp,Amlip,0.139,0.5,0.355,False,0.087
+P5051.jpg,alafix,Ad,Ad,0.41,0.0,0.164,False,0.066
+P5053.jpg,alafix,Au dk,A-fun,0.222,0.4,0.329,False,0.066
+P5327.jpg,alafix,Auajv,Auolac,0.066,0.545,0.354,False,0.081
+P5331.jpg,alafix,Aqkx,Afix,0.113,0.5,0.345,False,0.062
+P5351.jpg,alafix,Hudp,Feup,0.132,0.5,0.353,False,0.067
+P5355.jpg,alafix,Al,Al,0.219,0.0,0.088,False,0.074
+P5501.jpg,alafix,Anfv,Anfree,0.173,0.6,0.429,False,0.069
+P5550.jpg,alafix,HA,HA,0.42,0.0,0.168,False,0.06
+P5553.jpg,alafix,A6F,A-Flux,0.061,0.444,0.291,False,0.092
+P5562.jpg,alafix,hs,hs,0.342,0.0,0.137,False,0.06
+P5567.jpg,alafix,Hm,Hm,0.425,0.0,0.17,False,0.077
+P5570.jpg,alafix,Aohl,Alanol,0.211,0.6,0.445,False,0.054
+P2457.jpg,Alanol,#kl,Beklo,0.401,0.5,0.461,False,0.085
+P0467.jpg,Alatol,Akl,Alc,0.306,0.667,0.522,False,0.066
+P3152.jpg,Alatrof,HAl,Alc,0.122,0.667,0.449,False,0.064
+P4144.jpg,Alatrol,Ak,Ak,0.393,0.0,0.157,False,0.068
+P0352.jpg,Alben,Abn,Alben,0.954,0.75,0.832,True,0.073
+P3849.jpg,Albumin,WHbwn,Alben,0.148,0.4,0.299,False,0.076
+P4776.jpg,albutein,C,C,0.326,0.0,0.13,False,0.085
+P0298.jpg,Alc,M,M,0.458,0.0,0.183,False,0.083
+P2780.jpg,Alcef,Hul |,uliv 1,0.142,0.545,0.384,False,0.067
+P3187.jpg,Alcef,Alkk,Alc,0.542,0.571,0.56,False,0.089
+P3190.jpg,Alcef,Alct,Alcet,0.644,0.889,0.791,False,0.165
+P0306.jpg,Alcet,Alcd,Alc,0.501,0.857,0.715,False,0.123
+P0499.jpg,Alcet,Hlcel,Alcef,0.378,0.6,0.511,False,0.074
+P2675.jpg,Alcet,Aleef,Alcef,0.354,0.8,0.622,False,0.068
+P2802.jpg,Alcet,Aleef,Alcef,0.259,0.8,0.583,False,0.071
+P3195.jpg,Alcet,Alk4,Alc,0.261,0.571,0.447,False,0.068
+P3960.jpg,Alcet,#Rc,ROlac,0.191,0.5,0.376,False,0.074
+P3969.jpg,Alcet,Alc4,Alc,0.548,0.857,0.733,False,0.067
+P4178.jpg,Alcet,Aec},Alect,0.632,0.667,0.653,False,0.072

@@ -1,0 +1,17 @@
+{
+  "OD": "Once a day",
+  "BD": "Twice a day",
+  "BID": "Twice a day",
+  "TDS": "Three times a day",
+  "TID": "Three times a day",
+  "QID": "Four times a day",
+  "SOS": "If needed (Emergency)",
+  "PRN": "As needed",
+  "HS": "At bedtime",
+  "AC": "Before meals",
+  "PC": "After meals",
+  "PO": "By mouth (Orally)",
+  "STAT": "Immediately",
+  "Q4H": "Every 4 hours",
+  "Q6H": "Every 6 hours"
+}
