@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx }) {
+export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx, appState }) {
   const [imgSize, setImgSize] = useState({ w: 1, h: 1 });
 
   const handleImageLoad = (e) => {
@@ -38,7 +38,7 @@ export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx }
         />
 
         <AnimatePresence>
-          {result && result.data.medicines.map((med, idx) => {
+          {result && appState === 'RESULT' && result.data.medicines.map((med, idx) => {
             if (!med.bounding_box || med.bounding_box.length < 4) return null;
             
             const pts = med.bounding_box;

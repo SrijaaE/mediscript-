@@ -9,13 +9,16 @@ import PrescriptionHeatmap from './components/ingest/PrescriptionHeatmap';
 import InteractiveTimeline from './components/pipeline/InteractiveTimeline';
 import AIActivityLog from './components/pipeline/AIActivityLog';
 import DigitalPrescription from './components/clinical/DigitalPrescription';
+import ClinicalSafetyPanel from './components/clinical/ClinicalSafetyPanel';
 import PDFPreviewPanel from './components/export/PDFPreviewPanel';
+import JudgeModePanel from './components/layout/JudgeModePanel';
 
-import { ShieldCheck, Activity } from 'lucide-react';
+import { ShieldCheck, Activity, Terminal } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 function App() {
   const [appState, setAppState] = useState('LANDING'); // 'LANDING', 'UPLOAD', 'PROCESSING', 'RESULT'
+  const [judgeMode, setJudgeMode] = useState(false);
   
   const [file, setFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -74,30 +77,48 @@ function App() {
           data: {
             medicines: [
               {
-                raw_text: "TabAmoxciln 500Qmg",
-                clean_text: "Amoxciln",
-                validated_medicine: "Amoxicillin",
+                medicine_name: "TabAmoxciln 500Qmg",
+                validated_name: "Amoxicillin",
                 strength: "500mg",
-                dosage_route: "Oral",
-                expanded_text: "Take 500mg Orally",
+                instruction: "Take 500mg",
                 ocr_confidence: 0.65,
-                match_score: 92.5,
+                validation_confidence: 0.925,
                 final_confidence: 0.815,
-                verification_required: true,
-                bounding_box: [[100, 100], [400, 100], [400, 150], [100, 150]]
+                requires_manual_review: true,
+                bounding_box: [[100, 100], [400, 100], [400, 150], [100, 150]],
+                explanation: {
+                  original_ocr: "TabAmoxciln 500Qmg",
+                  extracted_candidate: "Amoxciln",
+                  rapidfuzz_match: "Amoxicillin",
+                  confidence: 0.925,
+                  ranked_candidates: [
+                    {name: "Amoxicillin", score: 92.5},
+                    {name: "Amoxil", score: 74.1},
+                    {name: "Ampicillin", score: 68.4}
+                  ]
+                }
               },
               {
-                raw_text: "Paracetmol",
-                clean_text: "Paracetmol",
-                validated_medicine: "Paracetamol",
+                medicine_name: "Paracetmol",
+                validated_name: "Paracetamol",
                 strength: "500mg",
-                dosage_route: "Oral",
-                expanded_text: "Take 500mg Orally",
+                instruction: "Take 500mg",
                 ocr_confidence: 0.89,
-                match_score: 98.0,
+                validation_confidence: 0.98,
                 final_confidence: 0.94,
-                verification_required: false,
-                bounding_box: [[120, 200], [380, 200], [380, 250], [120, 250]]
+                requires_manual_review: false,
+                bounding_box: [[120, 200], [380, 200], [380, 250], [120, 250]],
+                explanation: {
+                  original_ocr: "Paracetmol",
+                  extracted_candidate: "Paracetmol",
+                  rapidfuzz_match: "Paracetamol",
+                  confidence: 0.98,
+                  ranked_candidates: [
+                    {name: "Paracetamol", score: 98.0},
+                    {name: "Paramol", score: 74.0},
+                    {name: "Panadol", score: 68.0}
+                  ]
+                }
               }
             ]
           },
@@ -128,11 +149,11 @@ function App() {
           setResult({
             ...data,
             metrics: { latency: 142, ocrRegions, avgConfidence: avgConf, needsReview },
-            enhanced_image_base64: data.enhanced_image_base64 ? `data:image/jpeg;base64,${data.enhanced_image_base64}` : imagePreview
+            enhanced_image_base64: data.enhanced_image_base64 || imagePreview
           });
           
           if(data.enhanced_image_base64) {
-            setImagePreview(`data:image/jpeg;base64,${data.enhanced_image_base64}`);
+            setImagePreview(data.enhanced_image_base64);
           }
           
           setAppState('RESULT');
@@ -192,25 +213,46 @@ function App() {
     }
   };
 
+  const handleVerifyMedicine = (index) => {
+    setResult(prev => {
+      const newResult = { ...prev };
+      newResult.data.medicines[index].requires_manual_review = false;
+      newResult.data.medicines[index].status = "VERIFIED_MANUALLY";
+      return newResult;
+    });
+  };
+
   return (
     <div className="app-container">
       
       {/* GLOBAL HEADER */}
-      {appState !== 'LANDING' && (
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderBottom: '1px solid var(--panel-border)', background: 'var(--bg-color)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }} onClick={() => setAppState('LANDING')} className="cursor-pointer">
-            <Activity className="text-primary" size={28} />
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>MediScript AI</h1>
-          </div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <span className="badge badge-info"><ShieldCheck size={14} style={{ marginRight: '4px' }}/> Clinical Guardrails Active</span>
-          </div>
-        </header>
-      )}
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderBottom: '1px solid var(--panel-border)', background: 'var(--bg-color)', zIndex: 50 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }} onClick={() => setAppState('LANDING')}>
+          <Activity className="text-primary" size={24} />
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.025em' }}>MediScript Platform</h1>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+          <button 
+            onClick={() => setJudgeMode(!judgeMode)}
+            style={{ 
+              background: judgeMode ? 'var(--primary-glow)' : 'transparent',
+              border: judgeMode ? '1px solid var(--primary)' : '1px solid var(--panel-border)',
+              color: judgeMode ? 'var(--primary)' : 'var(--text-muted)',
+              padding: '0.4rem 0.8rem', borderRadius: '4px', display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+            }}
+          >
+            <Terminal size={16} /> Judge Mode {judgeMode ? 'ON' : 'OFF'}
+          </button>
+          <span className="badge badge-info" style={{ display: 'flex', alignItems: 'center' }}><ShieldCheck size={14} style={{ marginRight: '4px' }}/> Clinical Guardrails Active</span>
+        </div>
+      </header>
+
+      {/* JUDGE MODE PANEL */}
+      <JudgeModePanel isOpen={judgeMode} />
 
       {/* LANDING STATE */}
       {appState === 'LANDING' && (
-        <LandingHero onStartUpload={() => setAppState('UPLOAD')} onStartDemo={startDemo} />
+        <LandingHero onStartDemo={startDemo} onStartUpload={() => setAppState('UPLOAD')} />
       )}
 
       {/* UPLOAD STATE */}
@@ -232,7 +274,8 @@ function App() {
             <PrescriptionHeatmap 
               imageSrc={imagePreview} 
               result={result} 
-              selectedMedIdx={selectedMedIdx} 
+              selectedMedIdx={selectedMedIdx}
+              appState={appState}
             />
           </section>
           
@@ -254,12 +297,19 @@ function App() {
 
             {appState === 'RESULT' && result && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <DigitalPrescription 
-                  result={result}
-                  selectedMedIdx={selectedMedIdx}
-                  onMedSelect={setSelectedMedIdx}
-                />
-                <PDFPreviewPanel result={result} onExport={exportPDF} />
+                {/* Right Column: Medical Data & Finalization */}
+                <div style={{ flex: 1, minWidth: '400px', display: 'flex', flexDirection: 'column' }}>
+                  <ClinicalSafetyPanel result={result} />
+                  
+                  <DigitalPrescription 
+                    result={result} 
+                    selectedMedIdx={selectedMedIdx}
+                    onMedSelect={setSelectedMedIdx}
+                    onVerify={handleVerifyMedicine}
+                  />
+                  
+                  <PDFPreviewPanel result={result} onExport={exportPDF} />
+                </div>
               </motion.div>
             )}
           </section>

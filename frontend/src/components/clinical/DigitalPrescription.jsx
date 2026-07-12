@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import MedicineCard from './MedicineCard';
 
-export default function DigitalPrescription({ result, selectedMedIdx, onMedSelect }) {
+export default function DigitalPrescription({ result, selectedMedIdx, onMedSelect, onVerify }) {
   const [expandedIdx, setExpandedIdx] = useState(null);
 
   if (!result || !result.data || !result.data.medicines) return null;
@@ -23,6 +23,7 @@ export default function DigitalPrescription({ result, selectedMedIdx, onMedSelec
             onClick={() => onMedSelect(idx === selectedMedIdx ? null : idx)}
             isExpanded={expandedIdx === idx}
             onToggleExpand={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
+            onVerify={() => onVerify && onVerify(idx)}
           />
         ))}
       </div>

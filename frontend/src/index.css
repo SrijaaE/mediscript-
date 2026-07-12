@@ -1,29 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Clinical Dark Theme Palette */
-  --bg-color: #0b1120;
-  --panel-bg: rgba(30, 41, 59, 0.6);
-  --panel-border: rgba(51, 65, 85, 0.5);
+  /* Premium Clinical AI Theme Palette */
+  --bg-color: #0B1220;
+  --panel-bg: #121B2E;
+  --panel-border: rgba(51, 65, 85, 0.4);
   
   /* Text Colors */
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --text-dark: #0f172a;
   
-  /* Semantic Colors */
+  /* Semantic Colors (Minimalist) */
   --primary: #3b82f6;
   --primary-hover: #2563eb;
-  --primary-glow: rgba(59, 130, 246, 0.4);
+  --primary-glow: rgba(59, 130, 246, 0.15);
   
   --safe: #10b981;
-  --safe-glow: rgba(16, 185, 129, 0.2);
+  --safe-glow: rgba(16, 185, 129, 0.1);
   
   --review: #f59e0b;
-  --review-glow: rgba(245, 158, 11, 0.2);
+  --review-glow: rgba(245, 158, 11, 0.1);
   
   --critical: #ef4444;
-  --critical-glow: rgba(239, 68, 68, 0.2);
+  --critical-glow: rgba(239, 68, 68, 0.1);
   
   --info: #0ea5e9;
   
@@ -75,17 +75,20 @@ body {
   flex-direction: column;
 }
 
-/* Glassmorphism Panel Utilities */
+/* Linear-style Panel Utilities */
 .glass-panel {
   background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.2s ease;
+}
+.glass-panel:hover {
+  border-color: rgba(148, 163, 184, 0.3);
 }
 
 /* Typography Utilities */
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
 .text-xs { font-size: 0.75rem; line-height: 1rem; }
 .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
 .text-base { font-size: 1rem; line-height: 1.5rem; }
