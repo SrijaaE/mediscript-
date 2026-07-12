@@ -14,10 +14,24 @@ By coupling state-of-the-art optical character recognition (PaddleOCR) with a de
 ## 📊 Hackathon Quick Metrics
 
 - **Dataset:** RxHand (5,578 heavily cursive prescriptions)
-- **Raw OCR Accuracy:** 23.6% (PP-OCRv6 Architecture)
+- **Raw OCR Accuracy:** 23.6% (PP-OCRv4 Architecture)
 - **Validated Accuracy:** 50.9% (After Medical Intelligence Engine)
 - **Processing Time:** ~90ms per image (CPU)
-- **Safety Margin:** 100% (Uncertain outputs explicitly flagged for Human Verification, ZERO medication hallucinations).
+- **High-Reliability Safety Workflow:** Uncertain outputs are explicitly flagged for human verification, significantly mitigating the risk of unsafe automated predictions.
+
+---
+
+## 🤔 Why This OCR Configuration?
+
+We migrated from EasyOCR to PaddleOCR to better handle dense, cursive handwriting. Rather than fine-tuning a custom model immediately, we architected the system around the **Official Pretrained Checkpoints** provided by PaddleOCR (`paddleocr==2.7.3`).
+
+Our runtime execution pipeline performs the following sequence under the hood:
+1. **Detection Model (`en_PP-OCRv3_det_infer`)**: The DB algorithm detects bounding boxes for text regions.
+2. **Crop**: Regions of interest are extracted.
+3. **Angle Classifier (`ch_ppocr_mobile_v2.0_cls_infer`)**: Checks if the cropped text is rotated 180° and automatically corrects it.
+4. **Recognition Model (`en_PP-OCRv4_rec_infer`)**: The SVTR_LCNet algorithm reads the dense medical text.
+
+By using these robust foundational models, we focused our engineering efforts on the deterministic Medical Intelligence Engine to mathematically clean and validate the OCR output, rather than relying purely on brittle model predictions.
 
 ---
 
@@ -48,7 +62,7 @@ Clinical safety dictates that "Black Box" AI is unacceptable.
 ## 🚀 Key Features
 
 *   **Computer Vision Pipeline:** Automatic document edge detection, perspective correction, blur detection, and CLAHE illumination normalization.
-*   **PaddleOCR Integration:** Upgraded from EasyOCR to the cutting-edge PP-OCRv6 architecture for vastly superior dense-text extraction.
+*   **PaddleOCR Integration:** Upgraded from EasyOCR to the cutting-edge PP-OCRv4 architecture for vastly superior dense-text extraction.
 *   **Completeness Auditing:** Automatic verification of mandatory clinical fields (e.g., Dosage, Date, Doctor Name).
 *   **PDF Export:** Generation of professional, digitally verified hospital prescriptions.
 

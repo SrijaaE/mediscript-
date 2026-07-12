@@ -11,29 +11,35 @@
 
 MediScript AI operates on a **Localized In-Memory Database Architecture**. To ensure the prototype meets the strict latency requirements of the Computer Vision pipeline (< 5 seconds per request), the system bypasses external relational databases (like PostgreSQL or MySQL) in favor of localized, flat-file dictionaries loaded directly into RAM upon application startup. This guarantees deterministic, zero-latency grounding for the Medical Intelligence Engine.
 
-## 2. Drug Nomenclature Database (`drug_database.csv`)
+## 2. Dual-Database Knowledge Graph Architecture
 
-The Drug Database acts as the absolute source of truth for the RapidFuzz validation engine, eliminating OCR hallucinations by constraining outputs to known, safe medical terminologies.
+The core Intelligence Engine relies on a dual-database design managed by the `KnowledgeBaseService`. This explicitly separates raw, noisy extraction aliases from canonical, verified medical nomenclature.
 
-### 2.1 Schema & Structure
-*   **Format:** Comma-Separated Values (`.csv`)
-*   **Location:** `backend/database/drug_database.csv`
-*   **Current Schema:** Single column (`drug_name`) containing standard generic and brand-name medications.
+### 2.1 Canonical Formulary (`medical_knowledge_base.json`)
+This file acts as the absolute source of truth for the final digital prescription, ensuring zero-hallucination outputs.
+*   **Format:** JSON Array
+*   **Location:** `backend/database/medical_knowledge_base.json`
+*   **Current Schema:** Flat array of standardized generic and brand-name medications.
 
 *Example:*
-```csv
-drug_name
-Paracetamol
-Amoxicillin
-Ibuprofen
-Azithromycin
-Metformin
+```json
+[
+  "Paracetamol",
+  "Amoxicillin",
+  "Ibuprofen",
+  "Omeprazole"
+]
 ```
 
-### 2.2 Integration Strategy
-*   **Loading:** The CSV is parsed via Python's built-in `csv.DictReader` directly into a Python `list` within `backend/medical_engine/validation.py`.
-*   **Memory Footprint:** A list of 1,000 strings consumes negligible RAM (< 1MB), making it highly efficient for the hackathon prototype.
-*   **Safety Fallback:** If the CSV file is deleted or corrupted, the system implements a `try-except FileNotFoundError` block that loads a hardcoded array of essential medicines to ensure the API never fails during a live demonstration.
+### 2.2 Alias & Extraction Dictionary (`medical_entities.json`)
+This file contains the raw, noisy OCR targets (synonyms, brands, abbreviations) extracted from the RxHand dataset. The `KnowledgeBaseService` uses this array to match raw OCR strings, which are then normalized back to the Canonical Formulary if safe.
+*   **Format:** JSON Array
+*   **Location:** `backend/database/medical_entities.json`
+
+### 2.3 Integration Strategy
+*   **Loading:** The `KnowledgeBaseService` (`backend/medical_engine/knowledge_base_service.py`) caches both JSON files into memory as Python lists on startup.
+*   **Memory Footprint:** The combined lists consume negligible RAM (< 2MB), ensuring deterministic < 5ms lookups for RapidFuzz.
+*   **Safety Fallback:** If `medical_knowledge_base.json` is missing or corrupted, the system implements a `try-except` block to load a minimal hardcoded array to ensure the API never fails during a live demonstration.
 
 ## 3. Medical Abbreviations Dictionary (`abbreviations.json`)
 

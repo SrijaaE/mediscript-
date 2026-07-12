@@ -30,7 +30,7 @@ sequenceDiagram
     participant Client as React Dashboard
     participant API as FastAPI Router
     participant CV as Computer Vision Pipeline
-    participant OCR as EasyOCR Engine
+    participant OCR as PaddleOCR Engine
     participant MedEngine as Medical Intelligence Engine
 
     Client->>API: POST /process-prescription (Image Bytes)
@@ -47,12 +47,12 @@ sequenceDiagram
     
     %% OCR Phase
     API->>OCR: extract_text_from_regions(regions_dict)
-    Note over OCR: Iterates regions, executes PyTorch Inference
+    Note over OCR: 1. PP-OCRv3 Det<br/>2. Angle Cls<br/>3. PP-OCRv4 Rec
     OCR-->>API: List[Dict] (Bounding Boxes, Raw Text)
     
     %% Intelligence Phase
     API->>MedEngine: process_medical_entities(ocr_results)
-    Note over MedEngine: 1. RapidFuzz Validation<br/>2. Abbrev Expansion<br/>3. Confidence Scoring<br/>4. Completeness Check
+    Note over MedEngine: 1. Tokenizer & Prefix Stripping<br/>2. Entity Classifier (Noise Drop)<br/>3. RapidFuzz Validation<br/>4. Confidence Scoring
     MedEngine-->>API: Structured Validation JSON
     
     API-->>Client: 200 OK (Quality Report + Validation JSON)
@@ -65,12 +65,13 @@ sequenceDiagram
 When the Medical Intelligence Engine processes an OCR string, it formats the result specifically to build trust with the clinical user. The workflow dictates that the user is never presented with an altered string without an explicit explanation.
 
 **Workflow Example:**
-1.  **Raw Input:** OCR extracts `"Amoxciln 500mg BD"`.
-2.  **Validation:** RapidFuzz matches `"Amoxciln"` to `"Amoxicillin"` with a 0.92 similarity score.
-3.  **Expansion:** The abbreviation module matches `"BD"` and expands it to `"Twice a day"`.
-4.  **Scoring:** The Confidence module calculates a blended score: `(0.65 OCR * 0.4) + (0.92 DB * 0.6) = 0.812 (81.2%)`.
-5.  **Flagging:** Because `81.2% < 85%`, the system sets `verification_required: true`.
-6.  **Display:** The UI strikes through the raw input, presents the expanded string, and clearly states: *"RapidFuzz matched 'Amoxicillin' with 92% similarity."*
+1.  **Raw Input:** OCR extracts the fused string `"TabAmoxciln 500Qmg BD"`.
+2.  **Lookahead Stripping:** The `MedicineParser` uses regex lookaheads to safely strip the prefix, yielding `"Amoxciln"`.
+3.  **Digit Auto-Correction:** The `StrengthParser` identifies the hallucinated "Q" and corrects `"500Qmg"` to `"500mg"`.
+4.  **Validation:** RapidFuzz matches `"Amoxciln"` to `"Amoxicillin"` with a 0.92 similarity score from the Dual Database.
+5.  **Scoring:** The Confidence module calculates a blended score defined in `config.py`.
+6.  **Flagging:** If the blended score falls below `CONFIDENCE_REVIEW_THRESHOLD`, the system sets `verification_required: true`.
+7.  **Display:** The UI renders the parsed string, presents the expanded data, and explicitly states: *"RapidFuzz matched 'Amoxicillin' with 92% similarity."*
 
 ---
 

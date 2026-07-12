@@ -26,15 +26,20 @@ graph TD
 
     %% OCR Layer
     subgraph OCR Engine
-        Segment --> EasyOCR[EasyOCR Extraction]
+        Segment --> PPOCR_Det[PP-OCRv3 Detection]
+        PPOCR_Det --> Crop[Region Crop]
+        Crop --> AngleCls[Angle Classifier]
+        AngleCls --> PPOCR_Rec[PP-OCRv4 Recognition]
+        PPOCR_Rec --> BlockBuilder[Prescription Block Builder]
     end
 
     %% Medical Intelligence Layer
     subgraph Medical Intelligence Engine
-        EasyOCR --> Fuzzy[RapidFuzz Drug Validation]
-        Fuzzy <--> DB[(Local Drug DB)]
-        Fuzzy --> Abbrev[Abbreviation Expander]
-        Abbrev --> Conf[Confidence Scorer]
+        BlockBuilder --> TokenEngine[Token Engine & Parsers]
+        TokenEngine --> EntityCls[Entity Plausibility Classifier]
+        EntityCls --> Fuzzy[RapidFuzz Drug Validation]
+        Fuzzy <--> DB[(Dual Local Database)]
+        Fuzzy --> Conf[Confidence Scorer]
         Conf --> Complete[Completeness Checker]
     end
 
@@ -70,18 +75,28 @@ MediScript-AI/
 │   │   ├── preprocessing.py      # CLAHE and Region Segmentation
 │   │   └── quality.py            # Laplacian blur detection
 │   │
+│   ├── document_understanding/   # Document Parsing Domain
+│   │   └── prescription_block_builder.py # Recursive spatial block clustering
+│   │
 │   ├── ocr/                      # Extraction Domain
-│   │   └── extraction.py         # EasyOCR integration
+│   │   └── paddle_extraction.py  # PaddleOCR execution pipeline
 │   │
 │   ├── medical_engine/           # Intelligence Domain
 │   │   ├── engine.py             # Internal logic orchestrator
-│   │   ├── validation.py         # RapidFuzz logic
-│   │   ├── abbreviation.py       # Rule-based expander
-│   │   ├── confidence.py         # OCR + Validation weighting
-│   │   └── completeness.py       # Missing field detector
+│   │   ├── tokenizer.py          # TokenEngine for semantic stripping
+│   │   ├── medicine_parser.py    # Lookahead capitalization & prefix stripping
+│   │   ├── strength_parser.py    # OCR digit auto-correction logic
+│   │   ├── entity_classifier.py  # Plausibility filtering (e.g. Header drops)
+│   │   ├── validation.py         # RapidFuzz validation logic
+│   │   ├── knowledge_base_service.py # Dual-database access layer
+│   │   ├── confidence.py         # Dynamic scoring based on config
+│   │   ├── completeness.py       # Rule-based mandatory checks
+│   │   └── models.py             # Internal data classes (MedicineEntity)
 │   │
-│   ├── database/                 # Knowledge Base
-│   │   ├── drug_database.csv     # Target mapping dictionary
+│   ├── config.py                 # Centralized configuration (Thresholds)
+│   ├── database/                 # Structured Data Layer
+│   │   ├── medical_knowledge_base.json # Canonical verified formulary
+│   │   └── medical_entities.json       # Extracted RxHand aliases/synonyms
 │   │   └── abbreviations.json    # Standard acronyms
 │   │
 │   └── export/                   # Output Domain

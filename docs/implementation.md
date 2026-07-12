@@ -18,7 +18,7 @@ python -m venv venv
 source venv/bin/activate  # On Windows use `venv\Scripts\activate`
 pip install -r requirements.txt
 ```
-*(Dependencies: fastapi, uvicorn, opencv-python, easyocr, rapidfuzz, python-multipart, fpdf2, numpy)*
+*(Dependencies: fastapi, uvicorn, opencv-python, paddleocr, paddlepaddle, rapidfuzz, python-multipart, fpdf2, numpy)*
 
 ### 1.2 Frontend Setup
 ```bash
@@ -60,12 +60,13 @@ The document detection algorithm isolates the physical prescription paper from t
 1.  **CLAHE:** Contrast Limited Adaptive Histogram Equalization is applied using a `8x8` tile grid and a `2.0` clip limit. This prevents amplification of noise in uniformly illuminated areas while balancing shadows.
 2.  **Segmentation:** The image is sliced horizontally using numpy array indexing. The top 20% is assigned as the Header, 20%-80% as the Body, and 80%-100% as the Footer.
 
-### 3.3 OCR Integration (`backend/ocr/extraction.py`)
-*   **Global Instantiation:** The EasyOCR `Reader` object is instantiated globally: `reader = easyocr.Reader(['en'], gpu=False)`. This is a critical implementation detail that prevents a 3-second penalty on every API request.
-*   **Data Sanitization:** The PyTorch outputs from EasyOCR contain NumPy primitives (e.g., `numpy.int32`). These are explicitly cast to Python `int` to prevent `FastAPI/pydantic` JSON serialization failures during the HTTP response.
+### 3.3 OCR Integration (`backend/ocr/paddle_extraction.py`)
+*   **Global Instantiation:** The PaddleOCR object is instantiated globally: `paddle_reader = PaddleOCR(use_angle_cls=True, lang='en')`. This is a critical implementation detail that prevents a 3-second cold-start penalty on every API request.
+*   **Pipeline Invocation:** The instantiation explicitly triggers PaddleOCR to load its official pretrained checkpoints in a specific order: `en_PP-OCRv3_det_infer` for bounding box detection, `ch_ppocr_mobile_v2.0_cls_infer` for 180-degree angle classification on cropped regions, and `en_PP-OCRv4_rec_infer` for SVTR_LCNet text recognition.
+*   **Data Sanitization:** The outputs from PaddleOCR contain NumPy primitives (e.g., `numpy.int32`). These are explicitly cast to Python `int` to prevent `FastAPI/pydantic` JSON serialization failures during the HTTP response.
 
-### 3.4 RapidFuzz Validation (`backend/medical_engine/validation.py`)
-*   **Fuzzy Matching:** We utilize `rapidfuzz.process.extractOne` utilizing the `fuzz.ratio` scorer. This compares the extracted OCR string against the in-memory array of the `drug_database.csv`.
+### 3.4 RapidFuzz Validation (`backend/medical_engine/knowledge_base_service.py`)
+*   **Fuzzy Matching:** We utilize `rapidfuzz.process.extractOne` utilizing the `fuzz.ratio` scorer. This compares the extracted OCR string against the in-memory arrays parsed from `medical_knowledge_base.json` (canonical formulary) and `medical_entities.json` (aliases).
 *   **Normalization:** The output from `extractOne` is a tuple `(Match, Score, Index)`. The score (0-100) is normalized to a floating-point value (0.0-1.0) before being passed to the Confidence Engine.
 
 ---
@@ -74,4 +75,4 @@ The document detection algorithm isolates the physical prescription paper from t
 
 1.  **Contour Failure Fallback:** If `document_detection.py` cannot find a suitable 4-point contour (e.g., the prescription fills the entire frame with no visible edges), the function silently returns the original unwarped image to prevent a total pipeline crash.
 2.  **Segmentation Fallback:** If Region Segmentation yields zero usable text, `main.py` is configured to use `process_full_image_ocr` to scan the unsegmented enhanced image as a final safety net.
-3.  **Missing Drug Database:** The implementation utilizes a `try-except FileNotFoundError` block when loading `drug_database.csv`. If the file is missing or corrupted, the system falls back to a minimal hardcoded array of drugs (Paracetamol, Amoxicillin, Ibuprofen) to guarantee the API continues to function during live demos.
+3.  **Missing Drug Database:** The implementation utilizes a `try-except FileNotFoundError` block when loading `medical_knowledge_base.json`. If the file is missing or corrupted, the system falls back to a minimal hardcoded array of drugs (Paracetamol, Amoxicillin, Ibuprofen) to guarantee the API continues to function during live demos.
