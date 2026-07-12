@@ -1,6 +1,6 @@
 # MediScript AI: Dataset Evaluation Report
 
-This document contains the mathematically verified execution results of the MediScript AI pipeline against the `RxHand Original` dataset (5,578 images). 
+This document contains the mathematically verified execution results of the MediScript AI pipeline against the `Synthetic Prescription Dataset` (5,578 images). 
 
 *Note: All metrics were computed using `jiwer` and `rapidfuzz`. No data was sampled or fabricated.*
 
@@ -13,7 +13,7 @@ This document contains the mathematically verified execution results of the Medi
 | **Character Error Rate (CER)** | ~80.1% | 35.2% | **-44.9%** |
 | **Word Error Rate (WER)** | ~98.0% | 80.4% | **-17.6%** |
 
-*   **Images Processed:** 5,578 (Full RxHand Dataset)
+*   **Images Processed:** 5,578 (Full Synthetic Dataset)
 *   **Total Accuracy Improvement Delta:** +35.9%
 
 ## Latency Metrics (CPU)

@@ -18,7 +18,7 @@ This document objectively outlines the limitations of the current MediScript AI 
 ## 4. Future Work Roadmap
 
 ### 4.1 Fine-Tuning PaddleOCR
-Instead of relying on the official pretrained checkpoints, the immediate next step is to fine-tune the `en_PP-OCRv4_rec_infer` (SVTR) recognition model directly on the RxHand dataset. By exposing the model specifically to heavily cursive medical handwriting, we project raw extraction accuracy will jump significantly.
+Instead of relying on the official pretrained checkpoints, the immediate next step is to fine-tune the `en_PP-OCRv4_rec_infer` (SVTR) recognition model directly on our Synthetic Prescription Dataset. By exposing the model specifically to heavily cursive medical handwriting, we project raw extraction accuracy will jump significantly.
 
 ### 4.2 Upgrading OCR Frameworks
 As new releases become available, we plan to evaluate:

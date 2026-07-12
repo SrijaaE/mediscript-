@@ -35,7 +35,7 @@ By using these robust foundational models, we focused our engineering efforts on
 
 ---
 
-## 🏆 Hackathon Grand Finale - Engineering Highlights
+
 
 To achieve production-readiness, we surgically optimized the architecture to handle the chaotic nature of real-world handwritten prescriptions:
 

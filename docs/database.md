@@ -32,7 +32,7 @@ This file acts as the absolute source of truth for the final digital prescriptio
 ```
 
 ### 2.2 Alias & Extraction Dictionary (`medical_entities.json`)
-This file contains the raw, noisy OCR targets (synonyms, brands, abbreviations) extracted from the RxHand dataset. The `KnowledgeBaseService` uses this array to match raw OCR strings, which are then normalized back to the Canonical Formulary if safe.
+This file contains the raw, noisy OCR targets (synonyms, brands, abbreviations) extracted from the Synthetic Prescription Dataset. The `KnowledgeBaseService` uses this array to match raw OCR strings, which are then normalized back to the Canonical Formulary if safe.
 *   **Format:** JSON Array
 *   **Location:** `backend/database/medical_entities.json`
 

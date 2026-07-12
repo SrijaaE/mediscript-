@@ -96,7 +96,7 @@ MediScript-AI/
 │   ├── config.py                 # Centralized configuration (Thresholds)
 │   ├── database/                 # Structured Data Layer
 │   │   ├── medical_knowledge_base.json # Canonical verified formulary
-│   │   └── medical_entities.json       # Extracted RxHand aliases/synonyms
+│   │   └── medical_entities.json       # Extracted Synthetic Dataset aliases/synonyms
 │   │   └── abbreviations.json    # Standard acronyms
 │   │
 │   └── export/                   # Output Domain
