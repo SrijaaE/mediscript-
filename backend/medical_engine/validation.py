@@ -1,27 +1,14 @@
-import json
-from pathlib import Path
 from rapidfuzz import process, fuzz
 from typing import List, Dict, Any
 
 from .alias_normalizer import AliasNormalizer
 from .entity_classifier import EntityClassifier
+from .knowledge_base_service import KnowledgeBaseService
+from config import config
 
 # Global Database and Normalizer
 alias_normalizer = AliasNormalizer()
-DRUG_DB_FILE = Path(__file__).parent.parent / "database" / "medical_knowledge_base.json"
-
-KNOWLEDGE_BASE = {}
-DRUG_CHOICES = []
-
-try:
-    with open(DRUG_DB_FILE, "r", encoding="utf-8") as f:
-        KNOWLEDGE_BASE = json.load(f)
-        for key, data in KNOWLEDGE_BASE.items():
-            generic = data.get("generic_name")
-            if generic:
-                DRUG_CHOICES.append(generic)
-except FileNotFoundError:
-    DRUG_CHOICES = ["Paracetamol", "Amoxicillin", "Ibuprofen"]
+kb_service = KnowledgeBaseService()
 
 def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
     """
@@ -39,7 +26,7 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
         if candidate not in seen_candidates:
             # RxNorm Verification Layer
             rxnorm = ""
-            db_entry = KNOWLEDGE_BASE.get(candidate.lower())
+            db_entry = kb_service.get_drug(candidate)
             if db_entry:
                 rxnorm = db_entry.get("rxnorm_id", "")
                 
@@ -57,10 +44,11 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
     if normalized_drug:
         add_result(normalized_drug, 1.0, "Exact dictionary/alias match", alias_used=True)
         # If we got a 100% exact match, we can return early or keep looking for lower ranks.
-        # Usually, exact match is enough.
-        return ranked_results
+        return ranked_results[:config.MAX_RANKED_CANDIDATES]
 
-    # 2. Fuzzy Cascade
+    # 2. Fuzzy Cascade across ALL Surface Forms
+    surface_forms = kb_service.get_surface_forms()
+    
     scorers = [
         ("Token Set Ratio", fuzz.token_set_ratio),
         ("Token Sort Ratio", fuzz.token_sort_ratio),
@@ -69,20 +57,27 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
     
     # Store all matches from scorers
     for name, scorer in scorers:
-        result = process.extractOne(query=ocr_text, choices=DRUG_CHOICES, scorer=scorer)
+        # RapidFuzz returns (matched_surface_form, score, index)
+        # We must resolve the surface form back to the generic name
+        result = process.extractOne(query=ocr_text, choices=surface_forms, scorer=scorer)
         if result:
-            matched_drug, score, _ = result
-            if score >= 60.0:  # Only consider plausible fuzzy matches
-                add_result(matched_drug, score / 100.0, f"Matched via {name}")
+            matched_surface_form, score, _ = result
+            if score >= config.RAPIDFUZZ_MIN_SCORE:
+                canonical_generic = kb_service.resolve_surface_form(matched_surface_form)
+                if canonical_generic:
+                    add_result(canonical_generic, score / 100.0, f"Matched via {name} (Surface Form: {matched_surface_form})")
                 
     # 3. Fallback fuzz.ratio (length penalty)
-    result = process.extractOne(query=ocr_text, choices=DRUG_CHOICES, scorer=fuzz.ratio)
+    result = process.extractOne(query=ocr_text, choices=surface_forms, scorer=fuzz.ratio)
     if result:
-        matched_drug, score, _ = result
-        if score >= 60.0:
-            add_result(matched_drug, score / 100.0, "Fallback fuzz.ratio match")
+        matched_surface_form, score, _ = result
+        if score >= config.RAPIDFUZZ_MIN_SCORE:
+            canonical_generic = kb_service.resolve_surface_form(matched_surface_form)
+            if canonical_generic:
+                add_result(canonical_generic, score / 100.0, f"Fallback fuzz.ratio match (Surface Form: {matched_surface_form})")
             
     # Sort by score descending
     ranked_results.sort(key=lambda x: x["score"], reverse=True)
     
-    return ranked_results
+    # Return Top-N as configured
+    return ranked_results[:config.MAX_RANKED_CANDIDATES]

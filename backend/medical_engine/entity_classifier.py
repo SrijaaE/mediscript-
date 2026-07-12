@@ -26,4 +26,9 @@ class EntityClassifier:
         if not re.search(r'[a-zA-Z]', clean_text):
             return False
             
+        # Blacklist common non-medicine header terms
+        blacklist_pattern = r'\b(dr|mbbs|md|clinic|hospital|pharma|reg|date|name|age|sex)\b'
+        if re.search(blacklist_pattern, clean_text, re.IGNORECASE):
+            return False
+            
         return True

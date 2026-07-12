@@ -5,8 +5,10 @@ from .validation import validate_and_rank_candidates
 from .confidence import calculate_confidence
 from .completeness import check_completeness
 from .models import MedicineEntity, ExplainableAI
+from .entity_classifier import EntityClassifier
 
 from .dose_checker import DoseChecker
+from config import config
 
 from document_understanding.prescription_block_builder import PrescriptionBlockBuilder
 
@@ -34,34 +36,50 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any
         
         # We only proceed if there is some valid medicine candidate
         if med_candidate and len(med_candidate) > 2:
+            is_plausible = EntityClassifier.is_plausible_medicine(original_text)
+            
+            if not is_plausible:
+                continue
+                
             # 3. Validation Cascade (Ranked Candidates)
             ranked_candidates = validate_and_rank_candidates(med_candidate)
             
             if not ranked_candidates:
-                continue
-                
-            top_match = ranked_candidates[0]
-            validated_med = top_match["candidate"]
-            val_conf = top_match["score"]
-            val_reason = top_match["reason"]
-            rxnorm_id = top_match["rxnorm_id"]
-            alias_used = top_match["is_alias_used"]
+                status = "REVIEW_REQUIRED"
+                user_facing_name = None
+                validated_med = med_candidate
+                val_conf = 0.0
+                val_reason = "No valid candidates found above threshold."
+                rxnorm_id = ""
+                alias_used = False
+            else:
+                top_match = ranked_candidates[0]
+                validated_med = top_match["candidate"]
+                val_conf = top_match["score"]
+                val_reason = top_match["reason"]
+                rxnorm_id = top_match["rxnorm_id"]
+                alias_used = top_match["is_alias_used"]
             
-            # 4. Confidence Calculation
-            conf_metrics = calculate_confidence(ocr_conf, parser_conf, val_conf, alias_used, bool(rxnorm_id))
-            
-            # 4.5 Clinical Dose Plausibility Check
+            # 4. Clinical Dose Plausibility Check
             clinical_val = DoseChecker.check_dose(validated_med, tokens["strength"])
             
+            # 5. Confidence Calculation
+            conf_metrics = calculate_confidence(ocr_conf, parser_conf, val_conf, clinical_val["dose_validation"]["severity"])
+            
             # Determine user-facing name vs backend state
-            user_facing_name = validated_med
-            if conf_metrics["requires_manual_review"] or val_conf < 0.85:
-                user_facing_name = "Review Required"
+            if ranked_candidates and not conf_metrics["requires_manual_review"] and val_conf >= config.CONFIDENCE_REVIEW_THRESHOLD:
+                status = "VERIFIED"
+                user_facing_name = validated_med
+            else:
+                status = "REVIEW_REQUIRED"
+                user_facing_name = None
                 
-            # 5. Entity Construction
+            # 6. Entity Construction
             entity = MedicineEntity(
                 medicine_name=med_candidate,
                 validated_name=user_facing_name,
+                status=status,
+                is_plausible=is_plausible,
                 backend_candidate=validated_med,
                 rxnorm_id=rxnorm_id,
                 strength=tokens["strength"],
@@ -84,7 +102,7 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any
                 clinical_validation=clinical_val
             )
             
-            # 6. Explainable AI Structuring
+            # 7. Explainable AI Structuring
             entity.explanation = ExplainableAI(
                 original_ocr=original_text,
                 extracted_candidate=med_candidate,
@@ -104,7 +122,7 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any
         "date": "2026-07-11"        
     }
     
-    # 7. Completeness Checker
+    # 8. Completeness Checker
     completeness_data = check_completeness(extracted_medicines, patient_data)
     
     return {

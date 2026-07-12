@@ -1,25 +1,19 @@
-def calculate_confidence(ocr_conf: float, parser_conf: float, val_conf: float, alias_used: bool = False, rxnorm_found: bool = False) -> dict:
+def calculate_confidence(ocr_conf: float, parser_conf: float, val_conf: float, clinical_severity: str) -> dict:
     """
-    Calculates the final Explainable AI confidence score by blending 
-    the raw OCR certainty, the Tokenization Parser certainty, 
-    and the Validation certainty, factoring in Alias and RxNorm metadata.
+    Calculates the final Explainable AI confidence score:
+    OCR 30% + Parser 20% + KB Match 20% + RapidFuzz 20% + Clinical 10%
     """
+    kb_match = 1.0 if val_conf >= 0.8 else val_conf
+    rf_score = val_conf
     
-    # Base Weighting
-    final_conf = (ocr_conf * 0.3) + (parser_conf * 0.2) + (val_conf * 0.5)
-    
-    # Penalize if an alias was required (since it's a heuristic intervention)
-    if alias_used:
-        final_conf -= 0.05
+    if clinical_severity in ("SAFE", "UNKNOWN"):
+        clinical_score = 1.0
+    elif clinical_severity == "WARNING":
+        clinical_score = 0.5
+    else:
+        clinical_score = 0.0
         
-    # Bonus if RxNorm verification succeeded
-    if rxnorm_found:
-        final_conf += 0.05
-        
-    # Strict penalty if validation drops too low
-    if val_conf < 0.85:
-        final_conf *= 0.8  # Penalty factor
-        
+    final_conf = (ocr_conf * 0.3) + (parser_conf * 0.2) + (kb_match * 0.2) + (rf_score * 0.2) + (clinical_score * 0.1)
     final_conf = max(0.0, min(1.0, final_conf))
     
     return {

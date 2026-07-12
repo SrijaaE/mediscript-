@@ -14,7 +14,9 @@ class ExplainableAI:
 @dataclass
 class MedicineEntity:
     medicine_name: str = ""
-    validated_name: str = ""
+    validated_name: Optional[str] = None
+    status: str = "VERIFIED"
+    is_plausible: bool = True
     backend_candidate: str = ""
     rxnorm_id: str = ""
     strength: str = ""
@@ -47,6 +49,8 @@ class MedicineEntity:
         data = {
             "medicine_name": self.medicine_name,
             "validated_name": self.validated_name,
+            "status": self.status,
+            "is_plausible": self.is_plausible,
             "backend_candidate": self.backend_candidate,
             "rxnorm_id": self.rxnorm_id,
             "strength": self.strength,

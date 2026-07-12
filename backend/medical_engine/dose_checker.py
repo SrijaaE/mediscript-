@@ -1,31 +1,6 @@
-import csv
 import re
-from pathlib import Path
 from typing import Dict, Any
-
-DRUG_DB_FILE = Path(__file__).parent.parent / "database" / "drug_database.csv"
-DOSE_DB = {}
-
-try:
-    with open(DRUG_DB_FILE, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            name = row.get("drug_name", "").strip().upper()
-            if name:
-                min_d = row.get("min_dose", "").strip()
-                max_d = row.get("max_dose", "").strip()
-                unit = row.get("dose_unit", "").strip().lower()
-                if min_d and max_d:
-                    try:
-                        DOSE_DB[name] = {
-                            "min": float(min_d),
-                            "max": float(max_d),
-                            "unit": unit
-                        }
-                    except ValueError:
-                        pass
-except FileNotFoundError:
-    pass
+from .knowledge_base_service import KnowledgeBaseService
 
 class DoseChecker:
     @staticmethod
@@ -46,11 +21,19 @@ class DoseChecker:
         if not medicine_name or not extracted_strength:
             return result
             
-        med_key = medicine_name.upper()
-        if med_key not in DOSE_DB:
+        kb_service = KnowledgeBaseService()
+        drug_data = kb_service.get_drug(medicine_name)
+        
+        if not drug_data or drug_data.get("dose_min") is None or drug_data.get("dose_max") is None:
+            result["dose_validation"]["reason"] = "Dose range unavailable in knowledge base"
             return result
             
-        bounds = DOSE_DB[med_key]
+        bounds = {
+            "min": drug_data["dose_min"],
+            "max": drug_data["dose_max"],
+            "unit": drug_data.get("dose_unit", "").lower()
+        }
+        
         expected_str = f"{bounds['min']} - {bounds['max']} {bounds['unit']}"
         result["dose_validation"]["expected_range"] = expected_str
         

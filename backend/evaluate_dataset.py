@@ -96,7 +96,7 @@ def main():
         processing_time = time.time() - start_time
         total_processing_time += processing_time
         
-        ext_med_names = [m["validated_name"].lower() for m in extracted_meds if m["validated_name"] != "UNKNOWN"]
+        ext_med_names = [m["validated_name"].lower() for m in extracted_meds if m.get("validated_name") and m["validated_name"] not in ("UNKNOWN", "Review Required")]
         ext_dosages = [(m["strength"] + " " + m["dosage"]).strip().lower() for m in extracted_meds]
         ext_freqs = [m["frequency"].lower() for m in extracted_meds]
         

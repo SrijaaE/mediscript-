@@ -65,42 +65,57 @@ class PrescriptionBlockBuilder:
         # e.g., "0-0-1 Tab Cetirizine" -> "0-0-1", "Tab Cetirizine"
         processed_ocr = []
         for item in ocr_results:
-            text = item.get("text", "")
-            # Find medicine prefixes that are NOT at the start of the string
-            match = re.search(r'(?<!^)\b(Tab|Tablet|Cap|Capsule|Syp|Syrup|Inj|Injection|Drop|Drops|Rx|Ointment|Cream|Gel)\b', text, flags=re.IGNORECASE)
-            if match and match.start() > 0:
-                # Split the item into two
-                part1_text = text[:match.start()].strip()
-                part2_text = text[match.start():].strip()
+            current_items = [item]
+            
+            while True:
+                # Take the last item we are processing
+                current_item = current_items.pop()
+                text = current_item.get("text", "")
                 
-                # Approximate bounding boxes (split horizontally)
-                bbox = item["bounding_box"]
-                width = bbox[1][0] - bbox[0][0]
-                split_ratio = len(part1_text) / (len(text) + 0.001)
-                split_x = bbox[0][0] + (width * split_ratio)
+                # Find medicine prefixes that are NOT at the start of the string
+                # We use a negative lookbehind for letters instead of \b to handle OCR typos like 'TabOmeprazole'
+                # Longer prefixes (Tablet) must come before shorter ones (Tab) because we removed \b
+                match = re.search(r'(?<!^)(?<![a-zA-Z])(Tablet|Tab|Capsule|Cap|Syrup|Syp|Injection|Inj|Drops|Drop|Rx|Ointment|Cream|Gel)\.?\s*', text, flags=re.IGNORECASE)
                 
-                item1 = item.copy()
-                item1["text"] = part1_text
-                item1["bounding_box"] = [
-                    bbox[0], 
-                    [split_x, bbox[1][1]], 
-                    [split_x, bbox[2][1]], 
-                    bbox[3]
-                ]
-                
-                item2 = item.copy()
-                item2["text"] = part2_text
-                item2["bounding_box"] = [
-                    [split_x, bbox[0][1]], 
-                    bbox[1], 
-                    bbox[2], 
-                    [split_x, bbox[3][1]]
-                ]
-                
-                if part1_text: processed_ocr.append(item1)
-                if part2_text: processed_ocr.append(item2)
-            else:
-                processed_ocr.append(item)
+                if match and match.start() > 0:
+                    # Split the item into two
+                    part1_text = text[:match.start()].strip()
+                    part2_text = text[match.start():].strip()
+                    
+                    # Approximate bounding boxes (split horizontally/vertically)
+                    bbox = current_item["bounding_box"]
+                    width = bbox[1][0] - bbox[0][0]
+                    split_ratio = len(part1_text) / (len(text) + 0.001)
+                    split_x = bbox[0][0] + (width * split_ratio)
+                    
+                    item1 = current_item.copy()
+                    item1["text"] = part1_text
+                    item1["bounding_box"] = [
+                        bbox[0], 
+                        [split_x, bbox[1][1]], 
+                        [split_x, bbox[2][1]], 
+                        bbox[3]
+                    ]
+                    
+                    item2 = current_item.copy()
+                    item2["text"] = part2_text
+                    item2["bounding_box"] = [
+                        [split_x, bbox[0][1]], 
+                        bbox[1], 
+                        bbox[2], 
+                        [split_x, bbox[3][1]]
+                    ]
+                    
+                    # We have split it. Put part1 into the final list
+                    # And put part2 back into the processing queue to be checked again
+                    if part1_text: processed_ocr.append(item1)
+                    if part2_text: current_items.append(item2)
+                else:
+                    # No more splits found in this piece, append it and break
+                    processed_ocr.append(current_item)
+                    
+                if not current_items:
+                    break
                 
         ocr_results = processed_ocr
         
@@ -154,7 +169,8 @@ class PrescriptionBlockBuilder:
             # Note: Negative v_dist means they are on the same line (handled in reading order)
             import re
             # Any item starting with a prescription prefix forces a new block
-            is_new_prescription = bool(re.search(r'^\s*(Tab|Tablet|Cap|Capsule|Syp|Syrup|Inj|Injection|Drop|Drops|Rx|Ointment|Cream|Gel)\.?\b', item["text"], flags=re.IGNORECASE))
+            # We don't use a trailing \b so it correctly identifies 'TabOmeprazole' as a new prescription
+            is_new_prescription = bool(re.search(r'^\s*(Tablet|Tab|Capsule|Cap|Syrup|Syp|Injection|Inj|Drops|Drop|Rx|Ointment|Cream|Gel)\.?\s*', item["text"], flags=re.IGNORECASE))
                 
             if v_dist <= vertical_threshold and h_dist <= horizontal_threshold and not is_new_prescription:
                 # Merge into block

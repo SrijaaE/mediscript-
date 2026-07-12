@@ -194,7 +194,7 @@ function App() {
                   {/* Entity Information */}
                   <div className="xai-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <h3 style={{ color: getColor(med.final_confidence) }}>{med.validated_name}</h3>
+                      <h3 style={{ color: getColor(med.final_confidence) }}>{med.validated_name || med.medicine_name}</h3>
                       <span className={`badge ${med.requires_manual_review ? 'yellow' : 'green'}`}>
                         {med.requires_manual_review ? 'Requires Review' : 'Verified'}
                       </span>
@@ -297,13 +297,15 @@ function App() {
               </tr>
             </thead>
             <tbody>
-              {result.data.medicines.map((med, idx) => (
+              {result.data.medicines.map((med, idx) => {
+                if (!med.is_plausible) return null;
+                return (
                 <tr 
                   key={idx} 
                   className={selectedMedIdx === idx ? 'selected-row' : ''} 
                   onClick={() => setSelectedMedIdx(idx)}
                 >
-                  <td style={{ color: getColor(med.final_confidence) }}><strong>{med.validated_name}</strong></td>
+                  <td style={{ color: getColor(med.final_confidence) }}><strong>{med.validated_name || med.medicine_name}</strong></td>
                   <td>{med.strength || '-'}</td>
                   <td>{med.dosage || '-'}</td>
                   <td>{med.frequency || '-'}</td>
@@ -314,7 +316,8 @@ function App() {
                     </span>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </section>

@@ -17,7 +17,9 @@ class DosageParser:
         
         match = re.search(pattern, text, flags=re.IGNORECASE)
         if match:
-            dosage = match.group(0).strip()
+            raw_dosage = match.group(0).strip()
+            # Normalize dosage format (remove spaces)
+            dosage = re.sub(r'\s+', '', raw_dosage)
             remaining_text = text[:match.start()] + " " + text[match.end():]
             return dosage, re.sub(r'\s+', ' ', remaining_text).strip()
             
