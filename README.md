@@ -132,24 +132,25 @@ MediScript AI leverages robust, pretrained, foundational checkpoints from the PP
 The end-to-step transformation of a handwritten document into a safe digital asset:
 
 1. **Input:** User uploads a raw medical image.
-2. **OpenCV Preprocessing:** Normalizes lighting (CLAHE), deskews, and detects document edges. Output is a normalized image tensor.
-3. **OCR Inference:** PaddleOCR detects bounding boxes, checks text rotation, and performs dense text recognition. Output is an array of text, coordinates, and raw confidences.
-4. **Prescription Block Builder (PBB):** Reassembles broken text fragments logically by measuring spatial distance (y-axis and x-axis proximity).
-5. **Normalization & Parsing:** The Medical Tokenizer uses RegEx and spatial lookaheads to split fused items (e.g., untangling `"Tab Paracetamol 40mg TabOmeprazole"`).
-6. **Knowledge Base Lookup & RapidFuzz:** Calculates the Levenshtein distance against the unified clinical alias database to find the closest valid drug match.
-7. **Confidence Engine:** Mathematically fuses the original OCR confidence score with the RapidFuzz match score.
-8. **Clinical Safety Layer:** Applies thresholds (e.g., < 85% combined confidence triggers a hard `REVIEW_REQUIRED` state).
-9. **Digital Prescription:** The final structured JSON object is generated.
-10. **PDF Export:** Translates the validated JSON into a printable clinical document.
+2. **Image Quality Assessment:** Fast CV checks drop hopelessly blurred or dark images before expensive processing (Module 1).
+3. **Adaptive Image Enhancement:** The image undergoes 3 parallel CV pipelines (CLAHE, Adaptive Threshold, Morphological Closing) to handle diverse lighting and noise (Module 2).
+4. **Parallel OCR Inference:** PaddleOCR extracts text from all 3 pipelines simultaneously. The result with the highest structural confidence wins.
+5. **Advanced Prescription Block Builder:** A spatial engine groups lines using dynamic median height, bounding-box overlap, and indentation logic to handle multi-column formats (Module 3).
+6. **Advanced Normalization:** Regex heuristics untangle merged strings (e.g., `TabParacetmol500mg`) and fix OCR digit confusion (`5OOmg` -> `500 mg`) (Module 4).
+7. **Recoverability Engine:** A deterministic safety layer flags catastrophic OCR failures (like `W_`) immediately, bypassing the Knowledge Base to prevent hallucinations (Module 5).
+8. **Knowledge Base Lookup & RapidFuzz:** Validates the cleaned string against the clinical database.
+9. **Clinical Safety Layer:** Applies safety thresholds to trigger `REVIEW_REQUIRED`.
+10. **Digital Prescription:** The final structured JSON object is generated.
 
 ---
 
 ## 🔍 Explainable AI (XAI)
 <!-- 9. Explainable AI -->
 To ensure pharmacist trust, MediScript AI provides an **Inspect Mode** for every parsed clinical entity. 
-Instead of a black box output, the system exposes its entire reasoning chain:
+Instead of a black box output, the system exposes its entire reasoning chain (XAI v2):
+- **Raw OCR Trajectory:** Displays exactly which Adaptive CV Pipeline (e.g. `morphological_closing`) produced the raw OCR output.
+- **Normalization Transparency:** Shows exactly how regex heuristics modified the raw text before sending it to the database.
 - **Candidate Ranking:** The top 5 closest matches from the Knowledge Base are always returned to the frontend.
-- **Knowledge Base Lookup:** The system explicitly shows whether a match was found via exact string match, fuzzy match, or fallback alias.
 - **Confidence Fusion:** The UI breaks down the final confidence score into its constituent parts (Raw OCR Confidence vs. Fuzzy Match Confidence).
 
 ---

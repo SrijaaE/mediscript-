@@ -3,7 +3,9 @@ from typing import Optional, List, Dict, Any
 
 @dataclass
 class ExplainableAI:
-    original_ocr: str
+    raw_ocr: str
+    cv_pipeline_used: str
+    normalized_text: str
     extracted_candidate: str
     rapidfuzz_match: str
     reason: str
@@ -71,7 +73,9 @@ class MedicineEntity:
         
         if self.explanation:
             data["explanation"] = {
-                "original_ocr": self.explanation.original_ocr,
+                "raw_ocr": self.explanation.raw_ocr,
+                "cv_pipeline_used": self.explanation.cv_pipeline_used,
+                "normalized_text": self.explanation.normalized_text,
                 "extracted_candidate": self.explanation.extracted_candidate,
                 "rapidfuzz_match": self.explanation.rapidfuzz_match,
                 "reason": self.explanation.reason,

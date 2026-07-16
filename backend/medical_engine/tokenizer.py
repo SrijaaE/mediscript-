@@ -24,6 +24,7 @@ class TokenEngine:
         What remains is cleaned to become the Medicine Candidate.
         """
         remaining = OCRNormalizer.normalize(ocr_text)
+        remaining_original = remaining
         
         # Extract in order of distinctness to avoid overlap
         strength, remaining = self.strength_parser.extract_and_remove(remaining)
@@ -47,5 +48,6 @@ class TokenEngine:
             "dosage": dosage,
             "strength": strength,
             "medicine_candidate": medicine_candidate,
-            "parser_confidence": parser_conf
+            "parser_confidence": parser_conf,
+            "normalized_text": remaining_original
         }

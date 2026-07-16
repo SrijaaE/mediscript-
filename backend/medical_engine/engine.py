@@ -10,15 +10,19 @@ from .entity_classifier import EntityClassifier
 from .dose_checker import DoseChecker
 from config import config
 
-from document_understanding.prescription_block_builder import PrescriptionBlockBuilder
+from document_understanding.block_builder_v2 import PrescriptionBlockBuilderV2
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cv.recoverability_engine import RecoverabilityEngine
 
 def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Orchestrates the Medical Information Extraction Pipeline.
     """
     
-    # 1. Spatial Document Understanding (Prescription Block Builder)
-    grouped_blocks = PrescriptionBlockBuilder.build_blocks(ocr_results)
+    # 1. Spatial Document Understanding (Prescription Block Builder V2)
+    grouped_blocks = PrescriptionBlockBuilderV2.build_blocks(ocr_results)
     
     tokenizer = TokenEngine()
     extracted_medicines: List[MedicineEntity] = []
@@ -41,24 +45,37 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any
             if not is_plausible:
                 continue
                 
-            # 3. Validation Cascade (Ranked Candidates)
-            ranked_candidates = validate_and_rank_candidates(med_candidate)
-            
-            if not ranked_candidates:
+            # Module 5: Recoverability Check
+            recoverability = RecoverabilityEngine.assess_recoverability(med_candidate)
+            if recoverability == "NON_RECOVERABLE":
                 status = "REVIEW_REQUIRED"
                 user_facing_name = None
                 validated_med = med_candidate
                 val_conf = 0.0
-                val_reason = "No valid candidates found above threshold."
+                val_reason = "Catastrophic structural OCR failure. Non-recoverable."
                 rxnorm_id = ""
                 alias_used = False
+                ranked_candidates = []
+                
             else:
-                top_match = ranked_candidates[0]
-                validated_med = top_match["candidate"]
-                val_conf = top_match["score"]
-                val_reason = top_match["reason"]
-                rxnorm_id = top_match["rxnorm_id"]
-                alias_used = top_match["is_alias_used"]
+                # 3. Validation Cascade (Ranked Candidates)
+                ranked_candidates = validate_and_rank_candidates(med_candidate)
+            
+                if not ranked_candidates:
+                    status = "REVIEW_REQUIRED"
+                    user_facing_name = None
+                    validated_med = med_candidate
+                    val_conf = 0.0
+                    val_reason = "No valid candidates found above threshold."
+                    rxnorm_id = ""
+                    alias_used = False
+                else:
+                    top_match = ranked_candidates[0]
+                    validated_med = top_match["candidate"]
+                    val_conf = top_match["score"]
+                    val_reason = top_match["reason"]
+                    rxnorm_id = top_match["rxnorm_id"]
+                    alias_used = top_match["is_alias_used"]
             
             # 4. Clinical Dose Plausibility Check
             clinical_val = DoseChecker.check_dose(validated_med, tokens["strength"])
@@ -104,7 +121,9 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]]) -> Dict[str, Any
             
             # 7. Explainable AI Structuring
             entity.explanation = ExplainableAI(
-                original_ocr=original_text,
+                raw_ocr=original_text,
+                cv_pipeline_used=block.get("cv_pipeline", "clahe"),
+                normalized_text=tokens.get("normalized_text", original_text),
                 extracted_candidate=med_candidate,
                 rapidfuzz_match=validated_med,
                 reason=val_reason,
