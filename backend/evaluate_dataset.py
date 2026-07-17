@@ -87,10 +87,11 @@ def main():
 
         start_time = time.time()
         # 1. OCR Extraction
-        ocr_out = process_full_image_ocr(img)
+        ocr_out_full = process_full_image_ocr(img)
+        ocr_out = ocr_out_full.get("results", [])
         
         # 2. Medical NLP Extraction
-        engine_output = process_medical_entities(ocr_out)
+        engine_output = process_medical_entities(ocr_out, ocr_out_full)
         extracted_meds = engine_output.get("medicines", [])
         
         processing_time = time.time() - start_time

@@ -2,28 +2,29 @@ import React, { useState } from 'react';
 import './index.css';
 
 // Components
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import GlobalHeader from './components/layout/GlobalHeader';
+import ClinicalWorkspace from './components/layout/ClinicalWorkspace';
 import LandingHero from './components/layout/LandingHero';
-import ExecutiveDashboard from './components/layout/ExecutiveDashboard';
 import UploadZone from './components/ingest/UploadZone';
-import PrescriptionHeatmap from './components/ingest/PrescriptionHeatmap';
-import InteractiveTimeline from './components/pipeline/InteractiveTimeline';
-import AIActivityLog from './components/pipeline/AIActivityLog';
-import DigitalPrescription from './components/clinical/DigitalPrescription';
-import ClinicalSafetyPanel from './components/clinical/ClinicalSafetyPanel';
-import PDFPreviewPanel from './components/export/PDFPreviewPanel';
-import JudgeModePanel from './components/layout/JudgeModePanel';
+import EngineeringCommandCenter from './components/layout/EngineeringCommandCenter';
+import ArchitectureExplorer from './components/architecture/ArchitectureExplorer';
+import BenchmarkDashboard from './components/benchmarks/BenchmarkDashboard';
+import { AppState, PipelineStage, LogLevel } from './constants/AppStates';
+import { processPrescriptionRequest, exportPDFRequest } from './services/api';
 
-import { ShieldCheck, Activity, Terminal } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 function App() {
-  const [appState, setAppState] = useState('LANDING'); // 'LANDING', 'UPLOAD', 'PROCESSING', 'RESULT'
-  const [judgeMode, setJudgeMode] = useState(false);
+  const location = useLocation();
+  const [appState, setAppState] = useState(AppState.LANDING);
+
   
   const [file, setFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   
-  const [activeStage, setActiveStage] = useState(''); // '', 'CV', 'OCR', 'NLP', 'DONE'
+  const [activeStage, setActiveStage] = useState(PipelineStage.IDLE);
+
   const [logs, setLogs] = useState([]);
   
   const [result, setResult] = useState(null);
@@ -40,26 +41,27 @@ function App() {
   };
 
   const processPrescription = async (targetFile, isDemo = false) => {
-    setAppState('PROCESSING');
+    setAppState(AppState.PROCESSING);
     setLogs([]);
-    setActiveStage('CV');
-    addLog('INFO', 'Initializing Computer Vision Pipeline...', 100);
-    addLog('SUCCESS', 'CLAHE illumination normalization applied.', 600);
+    setActiveStage(PipelineStage.CV);
+    addLog(LogLevel.INFO, 'Initializing Computer Vision Pipeline...', 100);
+    addLog(LogLevel.SUCCESS, 'CLAHE illumination normalization applied.', 600);
     
     setTimeout(() => { 
-      setActiveStage('OCR'); 
-      addLog('INFO', 'Triggering PaddleOCR extraction (en_PP-OCRv4_rec_infer)...', 100);
-      addLog('WARNING', 'Extreme cursive detected. Enforcing spatial grouping...', 800);
+      setActiveStage(PipelineStage.OCR); 
+      addLog(LogLevel.INFO, 'Triggering PaddleOCR extraction (en_PP-OCRv4_rec_infer)...', 100);
+      addLog(LogLevel.WARNING, 'Extreme cursive detected. Enforcing spatial grouping...', 800);
     }, 1200);
 
     setTimeout(() => { 
-      setActiveStage('NLP'); 
-      addLog('INFO', 'Medical Intelligence Engine started.', 100);
-      addLog('INFO', 'Executing EntityClassifier & Prefix Stripping...', 500);
-      addLog('SUCCESS', 'RapidFuzz mapping to Canonical Formulary complete.', 900);
+      setActiveStage(PipelineStage.NLP); 
+      addLog(LogLevel.INFO, 'Medical Intelligence Engine started.', 100);
+      addLog(LogLevel.INFO, 'Executing EntityClassifier & Prefix Stripping...', 500);
+      addLog(LogLevel.SUCCESS, 'RapidFuzz mapping to Canonical Formulary complete.', 900);
     }, 2500);
     
-    setTimeout(() => { setActiveStage('DONE'); }, 3800);
+    setTimeout(() => { setActiveStage(PipelineStage.DONE); }, 3800);
+
 
     if (isDemo) {
       // Simulate Demo Backend Delay
@@ -126,18 +128,14 @@ function App() {
         };
         setResult(mockResult);
         setImagePreview(mockResult.enhanced_image_base64);
-        setAppState('RESULT');
-        addLog('SUCCESS', 'Clinical validation finished. Yielding control to pharmacist.', 100);
+        setAppState(AppState.RESULT);
+        addLog(LogLevel.SUCCESS, 'Clinical validation finished. Yielding control to pharmacist.', 100);
       }, 4000);
       return;
     }
 
     try {
-      const formData = new FormData();
-      formData.append("file", targetFile);
-      
-      const res = await fetch("http://localhost:8000/api/process-prescription", { method: "POST", body: formData });
-      const data = await res.json();
+      const data = await processPrescriptionRequest(targetFile);
       
       if (data.status === "success") {
           // Compute Mock Metrics from real data for the dashboard
@@ -156,17 +154,18 @@ function App() {
             setImagePreview(data.enhanced_image_base64);
           }
           
-          setAppState('RESULT');
-          addLog('SUCCESS', 'Clinical validation finished. Yielding control to pharmacist.', 100);
+          setAppState(AppState.RESULT);
+          addLog(LogLevel.SUCCESS, 'Clinical validation finished. Yielding control to pharmacist.', 100);
       } else {
           alert("Error: " + data.message);
-          setAppState('UPLOAD');
+          setAppState(AppState.UPLOAD);
       }
     } catch (error) {
       console.error(error);
       alert("Failed to process prescription.");
-      setAppState('UPLOAD');
+      setAppState(AppState.UPLOAD);
     }
+
   };
 
   const handleFileSelect = (selectedFile) => {
@@ -189,29 +188,13 @@ function App() {
         medicines: result.data.medicines
       };
       
-      const res = await fetch("http://localhost:8000/api/export-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = "MediScript_Verified_Rx.pdf";
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-      } else {
-        alert("Failed to export PDF");
-      }
+      await exportPDFRequest(payload);
     } catch (err) {
       console.error(err);
       alert("Error exporting PDF. Ensure backend is running.");
     }
   };
+
 
   const handleVerifyMedicine = (index) => {
     setResult(prev => {
@@ -224,39 +207,24 @@ function App() {
 
   return (
     <div className="app-container">
-      
       {/* GLOBAL HEADER */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', borderBottom: '1px solid var(--panel-border)', background: 'var(--bg-color)', zIndex: 50 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }} onClick={() => setAppState('LANDING')}>
-          <Activity className="text-primary" size={24} />
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.025em' }}>MediScript Platform</h1>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <button 
-            onClick={() => setJudgeMode(!judgeMode)}
-            style={{ 
-              background: judgeMode ? 'var(--primary-glow)' : 'transparent',
-              border: judgeMode ? '1px solid var(--primary)' : '1px solid var(--panel-border)',
-              color: judgeMode ? 'var(--primary)' : 'var(--text-muted)',
-              padding: '0.4rem 0.8rem', borderRadius: '4px', display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
-            }}
-          >
-            <Terminal size={16} /> Judge Mode {judgeMode ? 'ON' : 'OFF'}
-          </button>
-          <span className="badge badge-info" style={{ display: 'flex', alignItems: 'center' }}><ShieldCheck size={14} style={{ marginRight: '4px' }}/> Clinical Guardrails Active</span>
-        </div>
-      </header>
+      <GlobalHeader onNavigateHome={() => setAppState(AppState.LANDING)} />
 
-      {/* JUDGE MODE PANEL */}
-      <JudgeModePanel isOpen={judgeMode} />
 
-      {/* LANDING STATE */}
-      {appState === 'LANDING' && (
-        <LandingHero onStartDemo={startDemo} onStartUpload={() => setAppState('UPLOAD')} />
+      <Routes>
+        <Route path="/command-center" element={<EngineeringCommandCenter />} />
+        <Route path="/architecture" element={<ArchitectureExplorer />} />
+        <Route path="/benchmarks" element={<BenchmarkDashboard />} />
+        <Route path="/" element={
+          <>
+            {/* LANDING STATE */}
+      {appState === AppState.LANDING && (
+        <LandingHero onStartDemo={startDemo} onStartUpload={() => setAppState(AppState.UPLOAD)} />
       )}
 
+
       {/* UPLOAD STATE */}
-      {appState === 'UPLOAD' && (
+      {appState === AppState.UPLOAD && (
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
           <div style={{ maxWidth: '600px', width: '100%' }}>
             <UploadZone onFileSelect={handleFileSelect} />
@@ -265,57 +233,21 @@ function App() {
       )}
 
       {/* PROCESSING & RESULT STATES */}
-      {(appState === 'PROCESSING' || appState === 'RESULT') && (
-        <main className="dashboard-grid">
-          
-          {/* LEFT PANEL: Vision & Transparency */}
-          <section className="left-panel">
-            <InteractiveTimeline activeStage={activeStage} />
-            <PrescriptionHeatmap 
-              imageSrc={imagePreview} 
-              result={result} 
-              selectedMedIdx={selectedMedIdx}
-              appState={appState}
-            />
-          </section>
-          
-          {/* RIGHT PANEL: Intelligence & Safety */}
-          <section className="right-panel">
-            <ExecutiveDashboard metrics={result?.metrics} />
-            
-            {appState === 'PROCESSING' && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <AIActivityLog logs={logs} />
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div className="text-muted text-sm flex items-center gap-2">
-                    <span className="animate-spin text-primary"><Activity size={24}/></span>
-                    Analyzing Medical Handwriting...
-                  </div>
-                </div>
-              </motion.div>
-            )}
+      <ClinicalWorkspace 
+        appState={appState}
+        activeStage={activeStage}
+        result={result}
+        selectedMedIdx={selectedMedIdx}
+        imagePreview={imagePreview}
+        logs={logs}
+        onMedSelect={setSelectedMedIdx}
+        onVerifyMedicine={handleVerifyMedicine}
+        onExportPDF={exportPDF}
+      />
 
-            {appState === 'RESULT' && result && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                {/* Right Column: Medical Data & Finalization */}
-                <div style={{ flex: 1, minWidth: '400px', display: 'flex', flexDirection: 'column' }}>
-                  <ClinicalSafetyPanel result={result} />
-                  
-                  <DigitalPrescription 
-                    result={result} 
-                    selectedMedIdx={selectedMedIdx}
-                    onMedSelect={setSelectedMedIdx}
-                    onVerify={handleVerifyMedicine}
-                  />
-                  
-                  <PDFPreviewPanel result={result} onExport={exportPDF} />
-                </div>
-              </motion.div>
-            )}
-          </section>
-
-        </main>
-      )}
+          </>
+        } />
+      </Routes>
       
     </div>
   );

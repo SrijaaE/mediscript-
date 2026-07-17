@@ -1,8 +1,24 @@
 import React, { useState } from 'react';
+import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ImageOff } from 'lucide-react';
+import GlassCard from '../shared/GlassCard';
+import StatusBadge, { BadgeVariant } from '../shared/StatusBadge';
+import { EmptyState } from '../shared/StateIndicators';
+import { AppState } from '../../constants/AppStates';
 
 export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx, appState }) {
   const [imgSize, setImgSize] = useState({ w: 1, h: 1 });
+
+  if (!imageSrc) {
+    return (
+      <EmptyState 
+        icon={ImageOff} 
+        title="No Prescription Uploaded" 
+        description="Upload a handwritten prescription scan to initialize the CV extraction pipeline." 
+      />
+    );
+  }
 
   const handleImageLoad = (e) => {
     setImgSize({ w: e.target.naturalWidth, h: e.target.naturalHeight });
@@ -21,24 +37,29 @@ export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx, 
   };
 
   return (
-    <div className="glass-panel" style={{ padding: '1rem', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
+    <GlassCard className="p-4 flex flex-col items-center relative overflow-hidden">
+      
+      <div className="w-full flex justify-between items-center mb-4">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           Prescription Heatmap
         </h3>
-        {result && <span className="badge badge-info">CV Normalization Applied</span>}
+        {result && (
+          <StatusBadge variant={BadgeVariant.INFO}>
+            CV Normalization Applied
+          </StatusBadge>
+        )}
       </div>
 
-      <div style={{ position: 'relative', width: '100%', borderRadius: 'var(--radius-sm)', overflow: 'hidden', background: '#000' }}>
+      <div className="relative w-full rounded-sm overflow-hidden bg-black">
         <img 
           src={imageSrc} 
           alt="Prescription Scan" 
-          style={{ width: '100%', display: 'block', opacity: result ? 0.8 : 1 }}
+          className={`w-full block transition-opacity duration-300 ${result ? 'opacity-80' : 'opacity-100'}`}
           onLoad={handleImageLoad}
         />
 
         <AnimatePresence>
-          {result && appState === 'RESULT' && result.data.medicines.map((med, idx) => {
+          {result && appState === AppState.RESULT && result.data?.medicines?.map((med, idx) => {
             if (!med.bounding_box || med.bounding_box.length < 4) return null;
             
             const pts = med.bounding_box;
@@ -78,6 +99,17 @@ export default function PrescriptionHeatmap({ imageSrc, result, selectedMedIdx, 
           })}
         </AnimatePresence>
       </div>
-    </div>
+    </GlassCard>
   );
 }
+
+PrescriptionHeatmap.propTypes = {
+  imageSrc: PropTypes.string,
+  result: PropTypes.shape({
+    data: PropTypes.shape({
+      medicines: PropTypes.array
+    })
+  }),
+  selectedMedIdx: PropTypes.number,
+  appState: PropTypes.string,
+};

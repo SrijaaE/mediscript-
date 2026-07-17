@@ -1,12 +1,35 @@
 import React, { memo } from 'react';
+import PropTypes from 'prop-types';
 import { AlertCircle, CheckCircle, ChevronDown, ChevronUp, Pill } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import GlassCard from '../shared/GlassCard';
+import StatusBadge, { BadgeVariant } from '../shared/StatusBadge';
+
+// Subcomponent for repeated grid rows
+const InspectRow = ({ label, children, noBorder = false }) => (
+  <div className={`grid grid-cols-[150px_1fr] ${noBorder ? '' : 'border-b border-panel-border'}`}>
+    <div className="py-3 px-4 border-r border-panel-border bg-black/20">
+      <span className="text-xs font-semibold text-muted">{label}</span>
+    </div>
+    <div className="py-3 px-4 flex items-center">
+      {children}
+    </div>
+  </div>
+);
+
+InspectRow.propTypes = {
+  label: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+  noBorder: PropTypes.bool,
+};
 
 const MedicineCard = memo(function MedicineCard({ med, index, isSelected, onClick, isExpanded, onToggleExpand, onVerify }) {
+  if (!med) return null;
+
   const isReviewRequired = med.requires_manual_review;
   
   // Visual Confidence Breakdown Math
-  const ocrWeight = med.ocr_confidence * 0.4 * 100;
+  const ocrWeight = (med.ocr_confidence || 0) * 0.4 * 100;
   const matchWeight = (med.validation_confidence || 0) * 0.6 * 100;
 
   return (
@@ -14,167 +37,154 @@ const MedicineCard = memo(function MedicineCard({ med, index, isSelected, onClic
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
-      className="glass-panel"
-      style={{ 
-        padding: '1rem', 
-        marginBottom: '1rem',
-        cursor: 'pointer',
-        border: isSelected ? '1px solid var(--primary)' : '1px solid var(--panel-border)',
-        boxShadow: isSelected ? '0 0 10px var(--primary-glow)' : 'none'
-      }}
-      onClick={onClick}
+      className="mb-4"
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ background: isReviewRequired ? 'var(--review-glow)' : 'var(--safe-glow)', padding: '0.5rem', borderRadius: '50%' }}>
-            <Pill size={20} className={isReviewRequired ? 'text-review' : 'text-safe'} />
-          </div>
-          <div>
-            <h4 className="text-lg font-bold" style={{ textDecoration: isReviewRequired ? 'underline decoration-dotted var(--review)' : 'none' }}>
-              {med.validated_name || 'Unknown Medicine'}
-            </h4>
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
-              {med.strength && <span className="badge badge-info">{med.strength}</span>}
+      <GlassCard 
+        className={`p-4 cursor-pointer transition-all duration-200 ${isSelected ? 'border-primary shadow-[0_0_10px_var(--primary-glow)]' : ''}`}
+        onClick={onClick}
+      >
+        <div className="flex justify-between items-start mb-2">
+          <div className="flex items-center gap-3">
+            <div className={`p-2 rounded-full ${isReviewRequired ? 'bg-review-glow' : 'bg-safe-glow'}`}>
+              <Pill size={20} className={isReviewRequired ? 'text-review' : 'text-safe'} />
             </div>
+            <div>
+              <h4 className={`text-lg font-bold ${isReviewRequired ? 'underline decoration-dotted decoration-review' : ''}`}>
+                {med.validated_name || med.medicine_name || 'Unknown Medicine'}
+              </h4>
+              <div className="flex gap-2 mt-1">
+                {med.strength && <StatusBadge variant={BadgeVariant.INFO}>{med.strength}</StatusBadge>}
+              </div>
+            </div>
+          </div>
+          
+          <div className="text-right flex flex-col items-end gap-2">
+            {isReviewRequired ? (
+              <>
+                <StatusBadge variant={BadgeVariant.REVIEW}>
+                  <AlertCircle size={14} className="mr-1 inline" /> Review Required
+                </StatusBadge>
+                <button 
+                  className="text-xs px-2 py-1 text-safe border border-safe rounded-md hover:bg-safe/10 transition-colors"
+                  onClick={(e) => { e.stopPropagation(); onVerify(); }}
+                >
+                  Approve Manually
+                </button>
+              </>
+            ) : (
+              <StatusBadge variant={BadgeVariant.SAFE}>
+                <CheckCircle size={14} className="mr-1 inline" /> Clinically Safe
+              </StatusBadge>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-black/20 p-3 rounded-sm mt-4">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted font-semibold uppercase">Parsed Instructions</span>
+            <span className="text-sm font-medium text-main">{med.instruction || med.medicine_name}</span>
           </div>
         </div>
         
-        <div style={{ textAlign: 'right' }}>
-          {isReviewRequired ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
-              <div className="badge badge-review"><AlertCircle size={14} style={{ marginRight: '4px' }}/> Review Required</div>
-              <button 
-                className="btn-outline" 
-                style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', color: 'var(--safe)', borderColor: 'var(--safe)', background: 'transparent' }}
-                onClick={(e) => { e.stopPropagation(); onVerify(); }}
-              >
-                Approve Manually
-              </button>
-            </div>
-          ) : (
-            <div className="badge badge-safe mb-1"><CheckCircle size={14} style={{ marginRight: '4px' }}/> Clinically Safe</div>
-          )}
+        {/* Visual Confidence Breakdown */}
+        <div className="mt-4">
+          <div className="flex justify-between mb-1">
+            <span className="text-xs text-muted">Confidence Breakdown</span>
+            <span className="text-xs font-bold text-main">{((med.final_confidence || 0) * 100).toFixed(1)}%</span>
+          </div>
+          <div className="w-full h-1.5 bg-background rounded-full flex overflow-hidden">
+            <div style={{ width: `${ocrWeight}%` }} className="bg-primary h-full" title={`OCR: ${ocrWeight.toFixed(1)}%`} />
+            <div style={{ width: `${matchWeight}%` }} className="bg-safe h-full" title={`Match: ${matchWeight.toFixed(1)}%`} />
+          </div>
         </div>
-      </div>
-
-      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginTop: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-          <span className="text-xs text-muted font-semibold uppercase">Parsed Instructions</span>
-          <span className="text-sm font-medium">{med.instruction || med.medicine_name}</span>
+        
+        {/* Expandable Reasoning Trigger */}
+        <div 
+          className="mt-4 pt-3 border-t border-panel-border flex justify-center text-muted"
+          onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
+        >
+          <span className="text-xs font-semibold uppercase flex items-center gap-1 hover:text-primary transition-colors cursor-pointer">
+            {isExpanded ? 'Hide AI Reasoning' : 'View AI Reasoning'}
+            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </span>
         </div>
-      </div>
-      
-      {/* Visual Confidence Breakdown */}
-      <div style={{ marginTop: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-          <span className="text-xs text-muted">Confidence Breakdown</span>
-          <span className="text-xs font-bold">{(med.final_confidence * 100).toFixed(1)}%</span>
-        </div>
-        <div style={{ width: '100%', height: '6px', background: 'var(--bg-color)', borderRadius: '3px', display: 'flex', overflow: 'hidden' }}>
-          <div style={{ width: `${ocrWeight}%`, background: 'var(--primary)', height: '100%' }} title={`OCR: ${ocrWeight.toFixed(1)}%`} />
-          <div style={{ width: `${matchWeight}%`, background: 'var(--safe)', height: '100%' }} title={`Match: ${matchWeight.toFixed(1)}%`} />
-        </div>
-      </div>
-      
-      {/* Expandable Reasoning Trigger */}
-      <div 
-        style={{ marginTop: '1rem', borderTop: '1px solid var(--panel-border)', paddingTop: '0.75rem', display: 'flex', justifyContent: 'center', color: 'var(--text-muted)' }}
-        onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
-      >
-        <span className="text-xs font-semibold uppercase flex items-center gap-1 hover:text-primary transition-colors">
-          {isExpanded ? 'Hide AI Reasoning' : 'View AI Reasoning'}
-          {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </span>
-      </div>
-      
-      {/* XAI Panel (Inspect Mode) */}
-      <AnimatePresence>
-        {isExpanded && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            style={{ overflow: 'hidden', marginTop: '1rem' }}
-          >
-             <div style={{ background: 'var(--bg-color)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--panel-border)', overflow: 'hidden' }}>
-                
-                {/* Header */}
-                <div style={{ padding: '0.75rem 1rem', background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid var(--panel-border)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span className="text-xs font-bold text-muted uppercase tracking-wider">Inspect Medicine:</span>
-                  <span className="text-sm font-semibold text-primary">{med.validated_name || med.medicine_name}</span>
-                </div>
+        
+        {/* XAI Panel (Inspect Mode) */}
+        <AnimatePresence>
+          {isExpanded && (
+            <motion.div 
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden mt-4"
+            >
+               <div className="bg-background rounded-sm border border-panel-border overflow-hidden">
+                  
+                  <div className="py-3 px-4 bg-white/5 border-b border-panel-border flex items-center gap-2">
+                    <span className="text-xs font-bold text-muted uppercase tracking-wider">Inspect Medicine:</span>
+                    <span className="text-sm font-semibold text-primary">{med.validated_name || med.medicine_name}</span>
+                  </div>
 
-                {/* Body Grids */}
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', borderBottom: '1px solid var(--panel-border)' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Raw OCR</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem' }}>
-                    <span className="text-sm font-mono text-critical" style={{ textDecoration: 'line-through' }}>{med.explanation ? med.explanation.original_ocr : med.medicine_name}</span>
-                  </div>
-                </div>
+                  <InspectRow label="Raw OCR">
+                    <span className="text-sm font-mono text-critical line-through">
+                      {med.explanation ? med.explanation.original_ocr : med.medicine_name}
+                    </span>
+                  </InspectRow>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', borderBottom: '1px solid var(--panel-border)' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Normalized</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem' }}>
-                    <span className="text-sm font-mono text-info">{med.explanation ? med.explanation.extracted_candidate : med.medicine_name}</span>
-                  </div>
-                </div>
+                  <InspectRow label="Normalized">
+                    <span className="text-sm font-mono text-info">
+                      {med.explanation ? med.explanation.extracted_candidate : med.medicine_name}
+                    </span>
+                  </InspectRow>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', borderBottom: '1px solid var(--panel-border)' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Candidates</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    {med.explanation && med.explanation.ranked_candidates ? (
-                      med.explanation.ranked_candidates.map((c, i) => (
-                        <div key={i} className="badge" style={{ background: i === 0 ? 'var(--safe-glow)' : 'rgba(255,255,255,0.05)', color: i === 0 ? 'var(--safe)' : 'var(--text-muted)', border: `1px solid ${i === 0 ? 'var(--safe)' : 'var(--panel-border)'}` }}>
-                          {c.name} <span style={{ opacity: 0.7, marginLeft: '4px' }}>{(c.score).toFixed(1)}%</span>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="text-xs text-muted">No fuzzy matching required.</span>
-                    )}
-                  </div>
-                </div>
+                  <InspectRow label="Candidates">
+                    <div className="flex flex-wrap gap-2">
+                      {med.explanation && med.explanation.ranked_candidates ? (
+                        med.explanation.ranked_candidates.map((c, i) => (
+                          <div 
+                            key={i} 
+                            className={`inline-flex items-center px-2 py-1 border rounded-full text-xs font-semibold ${i === 0 ? 'bg-safe-glow text-safe border-safe' : 'bg-white/5 text-muted border-panel-border'}`}
+                          >
+                            {c.name} <span className="opacity-70 ml-1">{(c.score).toFixed(1)}%</span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="text-xs text-muted">No fuzzy matching required.</span>
+                      )}
+                    </div>
+                  </InspectRow>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', borderBottom: '1px solid var(--panel-border)' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Knowledge Base</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem' }}>
+                  <InspectRow label="Knowledge Base">
                     <span className="text-sm font-semibold text-safe">Matched</span>
-                  </div>
-                </div>
+                  </InspectRow>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', borderBottom: '1px solid var(--panel-border)' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Clinical Check</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem' }}>
+                  <InspectRow label="Clinical Check">
                     <span className={`text-sm font-semibold ${isReviewRequired ? 'text-review' : 'text-safe'}`}>
                       {isReviewRequired ? 'Manual Review' : 'Safe'}
                     </span>
-                  </div>
-                </div>
+                  </InspectRow>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr' }}>
-                  <div style={{ padding: '0.75rem 1rem', borderRight: '1px solid var(--panel-border)', background: 'rgba(0,0,0,0.2)' }}>
-                    <span className="text-xs font-semibold text-muted">Decision</span>
-                  </div>
-                  <div style={{ padding: '0.75rem 1rem' }}>
-                    <span className="text-sm font-semibold" style={{ color: 'var(--text-main)' }}>{med.status || 'Verified'}</span>
-                  </div>
-                </div>
+                  <InspectRow label="Decision" noBorder>
+                    <span className="text-sm font-semibold text-main">{med.status || 'Verified'}</span>
+                  </InspectRow>
 
-             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+               </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </GlassCard>
     </motion.div>
   );
 });
+
+MedicineCard.propTypes = {
+  med: PropTypes.object,
+  index: PropTypes.number,
+  isSelected: PropTypes.bool,
+  onClick: PropTypes.func,
+  isExpanded: PropTypes.bool,
+  onToggleExpand: PropTypes.func,
+  onVerify: PropTypes.func,
+};
 
 export default MedicineCard;

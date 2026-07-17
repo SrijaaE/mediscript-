@@ -49,6 +49,10 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
     # 2. Fuzzy Cascade across ALL Surface Forms
     surface_forms = kb_service.get_surface_forms()
     
+    # RapidFuzz v3 defaults to case-sensitive matching if processor is not specified.
+    # Since surface_forms are UPPERCASE, we must convert query to uppercase.
+    ocr_text_upper = ocr_text.upper()
+    
     scorers = [
         ("Token Set Ratio", fuzz.token_set_ratio),
         ("Token Sort Ratio", fuzz.token_sort_ratio),
@@ -59,7 +63,7 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
     for name, scorer in scorers:
         # RapidFuzz returns (matched_surface_form, score, index)
         # We must resolve the surface form back to the generic name
-        result = process.extractOne(query=ocr_text, choices=surface_forms, scorer=scorer)
+        result = process.extractOne(query=ocr_text_upper, choices=surface_forms, scorer=scorer)
         if result:
             matched_surface_form, score, _ = result
             if score >= config.RAPIDFUZZ_MIN_SCORE:
@@ -68,7 +72,7 @@ def validate_and_rank_candidates(ocr_text: str) -> List[Dict[str, Any]]:
                     add_result(canonical_generic, score / 100.0, f"Matched via {name} (Surface Form: {matched_surface_form})")
                 
     # 3. Fallback fuzz.ratio (length penalty)
-    result = process.extractOne(query=ocr_text, choices=surface_forms, scorer=fuzz.ratio)
+    result = process.extractOne(query=ocr_text_upper, choices=surface_forms, scorer=fuzz.ratio)
     if result:
         matched_surface_form, score, _ = result
         if score >= config.RAPIDFUZZ_MIN_SCORE:

@@ -1,40 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
   /* Premium Clinical AI Theme Palette */
   --bg-color: #0B1220;
-  --panel-bg: #121B2E;
-  --panel-border: rgba(51, 65, 85, 0.4);
+  --panel-bg: #111827;
+  --panel-border: #1F2937;
   
   /* Text Colors */
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dark: #0f172a;
+  --text-main: #F8FAFC;
+  --text-muted: #94A3B8;
   
   /* Semantic Colors (Minimalist) */
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --primary-glow: rgba(59, 130, 246, 0.15);
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --primary-glow: rgba(37, 99, 235, 0.15);
   
-  --safe: #10b981;
-  --safe-glow: rgba(16, 185, 129, 0.1);
+  --safe: #22C55E;
+  --safe-glow: rgba(34, 197, 94, 0.1);
   
-  --review: #f59e0b;
+  --review: #F59E0B;
   --review-glow: rgba(245, 158, 11, 0.1);
   
-  --critical: #ef4444;
+  --critical: #EF4444;
   --critical-glow: rgba(239, 68, 68, 0.1);
   
-  --info: #0ea5e9;
+  --info: #38BDF8;
+  --info-glow: rgba(56, 189, 248, 0.1);
   
   /* Spacing & Radii */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-full: 9999px;
   
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -88,7 +93,7 @@ body {
 }
 
 /* Typography Utilities */
-.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+.font-mono { font-family: var(--font-mono); }
 .text-xs { font-size: 0.75rem; line-height: 1rem; }
 .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
 .text-base { font-size: 1rem; line-height: 1.5rem; }

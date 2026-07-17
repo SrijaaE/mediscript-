@@ -70,7 +70,8 @@ def main():
             continue
 
         start_time = time.time()
-        ocr_out = process_full_image_ocr(img)
+        ocr_out_full = process_full_image_ocr(img)
+        ocr_out = ocr_out_full.get("results", [])
         
         # Extract and validate all regions
         extracted_medicines = set()

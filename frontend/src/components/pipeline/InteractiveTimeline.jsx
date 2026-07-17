@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Clock, Loader2, Database, BrainCircuit, Activity, ShieldAlert, Cpu, FileText, Fingerprint } from 'lucide-react';
+import { CheckCircle2, Loader2, Database, BrainCircuit, Activity, ShieldAlert, Cpu, FileText, Fingerprint } from 'lucide-react';
+import GlassCard from '../shared/GlassCard';
+import SectionHeader from '../shared/SectionHeader';
+import StatusBadge, { BadgeVariant } from '../shared/StatusBadge';
 
 // The 11-Step Hero Pipeline
 const PIPELINE_STAGES = [
@@ -26,7 +30,6 @@ export default function InteractiveTimeline({ isProcessing, onComplete }) {
       return;
     }
 
-    // Simulate the ultra-fast pipeline timings exactly as a real system would process it
     let currentIdx = 0;
     const executeStage = () => {
       if (currentIdx >= PIPELINE_STAGES.length) {
@@ -36,107 +39,108 @@ export default function InteractiveTimeline({ isProcessing, onComplete }) {
       
       setActiveStageIdx(currentIdx);
       
-      // Extract the ms from the avgTime string for the delay
       const stageTimeMs = parseInt(PIPELINE_STAGES[currentIdx].avgTime.replace(' ms', ''));
-      // Scale it up slightly so the user can actually see it happen (e.g. 5x slower for demo purposes)
-      // but if it's less than 50ms, give it at least a baseline so it doesn't just flash instantly
       const visualDelay = Math.max(stageTimeMs * 4, 150); 
       
       currentIdx++;
       setTimeout(executeStage, visualDelay);
     };
 
-    // Start the chain
     executeStage();
 
   }, [isProcessing]);
 
+  const getOverallStatus = () => {
+    if (!isProcessing && activeStageIdx === 0) return { label: 'Queued', variant: BadgeVariant.INFO };
+    if (activeStageIdx >= PIPELINE_STAGES.length) return { label: 'Completed', variant: BadgeVariant.SAFE };
+    return { label: 'Running', variant: BadgeVariant.REVIEW };
+  };
+  const status = getOverallStatus();
+
   return (
-    <div className="glass-panel" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h3 className="font-semibold text-sm uppercase tracking-wider text-muted flex items-center gap-2">
-          <Cpu size={16} /> Pipeline Execution
-        </h3>
-        {activeStageIdx >= PIPELINE_STAGES.length && (
-          <span className="badge badge-safe">Pipeline Complete</span>
-        )}
+    <div className="mb-6 flex flex-col">
+      
+      <div className="flex justify-between items-end mb-4 border-b border-panel-border pb-2">
+        <div>
+          <h3 className="font-bold text-lg text-main flex items-center gap-2">
+            <Cpu size={20} className="text-primary" /> Pipeline Execution
+          </h3>
+          <p className="text-xs text-muted">Deterministic processing sequence</p>
+        </div>
+        <StatusBadge variant={status.variant} className="mb-1">
+          {status.label}
+        </StatusBadge>
       </div>
       
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(11, 1fr)', gap: '0.5rem', position: 'relative' }}>
-        
-        {/* Progress Line */}
-        <div style={{ position: 'absolute', top: '24px', left: '4%', right: '4%', height: '2px', background: 'var(--panel-border)', zIndex: 0 }} />
-        
-        <motion.div 
-          style={{ position: 'absolute', top: '24px', left: '4%', height: '2px', background: 'var(--primary)', zIndex: 1 }}
-          initial={{ width: '0%' }}
-          animate={{ width: `${(Math.min(activeStageIdx, PIPELINE_STAGES.length - 1) / (PIPELINE_STAGES.length - 1)) * 92}%` }}
-          transition={{ duration: 0.3 }}
-        />
-
-        {PIPELINE_STAGES.map((stage, idx) => {
-          const isPast = idx < activeStageIdx;
-          const isCurrent = idx === activeStageIdx && isProcessing;
-          const Icon = stage.icon;
+      <GlassCard className="p-6">
+        <div className="relative grid grid-cols-[repeat(11,minmax(0,1fr))] gap-2">
           
-          let stateColor = 'var(--panel-border)';
-          let iconColor = 'var(--text-muted)';
-          if (isPast) {
-            stateColor = 'var(--safe)';
-            iconColor = 'var(--safe)';
-          } else if (isCurrent) {
-            stateColor = 'var(--primary)';
-            iconColor = 'var(--primary)';
-          }
+          {/* Progress Line */}
+          <div className="absolute top-6 left-[4%] right-[4%] h-0.5 bg-panel-border z-0" />
+          
+          <motion.div 
+            className="absolute top-6 left-[4%] h-0.5 bg-primary z-10"
+            initial={{ width: '0%' }}
+            animate={{ width: `${(Math.min(activeStageIdx, PIPELINE_STAGES.length - 1) / (PIPELINE_STAGES.length - 1)) * 92}%` }}
+            transition={{ duration: 0.3 }}
+          />
 
-          return (
-            <div key={stage.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 2 }}>
-              
-              {/* Node Circle */}
-              <motion.div 
-                style={{ 
-                  width: '48px', height: '48px', borderRadius: '50%', 
-                  background: 'var(--bg-color)', border: `2px solid ${stateColor}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: isCurrent ? '0 0 15px rgba(59, 130, 246, 0.4)' : 'none',
-                  marginBottom: '0.75rem'
-                }}
-                animate={{ scale: isCurrent ? 1.1 : 1 }}
-              >
-                {isPast ? (
-                  <CheckCircle2 size={20} color="var(--safe)" />
-                ) : isCurrent ? (
-                  <Loader2 size={20} color="var(--primary)" className="animate-spin" />
-                ) : (
-                  <Icon size={18} color={iconColor} />
-                )}
-              </motion.div>
+          {PIPELINE_STAGES.map((stage, idx) => {
+            const isPast = idx < activeStageIdx;
+            const isCurrent = idx === activeStageIdx && isProcessing;
+            const Icon = stage.icon;
+            
+            let stateColor = 'border-panel-border';
+            let iconColor = 'text-muted';
+            if (isPast) {
+              stateColor = 'border-safe';
+              iconColor = 'text-safe';
+            } else if (isCurrent) {
+              stateColor = 'border-primary';
+              iconColor = 'text-primary';
+            }
 
-              {/* Label & Timing */}
-              <div style={{ textAlign: 'center' }}>
-                <p className="font-semibold" style={{ fontSize: '0.7rem', color: isPast || isCurrent ? 'var(--text-main)' : 'var(--text-muted)', lineHeight: 1.2, maxWidth: '80px', margin: '0 auto 4px auto' }}>
-                  {stage.label}
-                </p>
+            return (
+              <div key={stage.id} className="flex flex-col items-center z-20">
                 
-                {/* Granular Timing Profile */}
-                <div 
-                  className="badge font-mono" 
-                  style={{ 
-                    padding: '2px 6px', fontSize: '0.65rem', 
-                    background: isPast ? 'var(--safe-glow)' : 'transparent',
-                    color: isPast ? 'var(--safe)' : 'var(--text-muted)',
-                    border: `1px solid ${isPast ? 'var(--safe)' : 'transparent'}`,
-                    opacity: isPast || isCurrent ? 1 : 0.4
-                  }}
+                {/* Node Circle */}
+                <motion.div 
+                  className={`w-12 h-12 rounded-full bg-panel-bg border-2 ${stateColor} flex items-center justify-center mb-3 ${isCurrent ? 'shadow-[0_0_15px_rgba(37,99,235,0.4)]' : ''}`}
+                  animate={{ scale: isCurrent ? 1.1 : 1 }}
                 >
-                  {stage.avgTime}
-                </div>
-              </div>
+                  {isPast ? (
+                    <CheckCircle2 size={20} className="text-safe" />
+                  ) : isCurrent ? (
+                    <Loader2 size={20} className="text-primary animate-spin" />
+                  ) : (
+                    <Icon size={18} className={iconColor} />
+                  )}
+                </motion.div>
 
-            </div>
-          );
-        })}
-      </div>
+                {/* Label & Timing */}
+                <div className="text-center">
+                  <p className={`font-semibold text-[0.65rem] leading-tight max-w-[70px] mx-auto mb-1 ${(isPast || isCurrent) ? 'text-main' : 'text-muted'}`}>
+                    {stage.label}
+                  </p>
+                  
+                  {/* Granular Timing Profile */}
+                  <div 
+                    className={`inline-block px-1.5 py-0.5 text-[0.6rem] font-mono rounded border ${isPast ? 'bg-safe-glow text-safe border-safe' : 'bg-transparent text-muted border-transparent'} ${(isPast || isCurrent) ? 'opacity-100' : 'opacity-40'}`}
+                  >
+                    {stage.avgTime}
+                  </div>
+                </div>
+
+              </div>
+            );
+          })}
+        </div>
+      </GlassCard>
     </div>
   );
 }
+
+InteractiveTimeline.propTypes = {
+  isProcessing: PropTypes.bool.isRequired,
+  onComplete: PropTypes.func
+};

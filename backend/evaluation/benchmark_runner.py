@@ -48,7 +48,8 @@ class BenchmarkRunner:
             "latency_avg_ms": 0.0,
             "review_required_rate": 0.0,
             "peak_memory_mb": 0.0,
-            "exact_match_accuracy": 0.0
+            "exact_match_accuracy": 0.0,
+            "fast_pass_hit_rate": 0.0
         }
         
         if not dataset:
@@ -59,6 +60,7 @@ class BenchmarkRunner:
         total_latency = 0.0
         review_required_count = 0
         exact_matches = 0
+        fast_pass_hits = 0
         
         process = psutil.Process()
         start_mem = process.memory_info().rss
@@ -76,8 +78,12 @@ class BenchmarkRunner:
             final_med = ""
             status = "REVIEW_REQUIRED"
             if output and "medicines" in output and len(output["medicines"]) > 0:
-                final_med = output["medicines"][0].get("validated_name", "") or ""
-                status = output["medicines"][0].get("status", "REVIEW_REQUIRED")
+                med = output["medicines"][0]
+                final_med = med.get("validated_name", "") or ""
+                status = med.get("status", "REVIEW_REQUIRED")
+                ocr_metadata = med.get("ocr_metadata", {})
+                if ocr_metadata and ocr_metadata.get("winning_branch") == "baseline":
+                    fast_pass_hits += 1
                 
             if status == "REVIEW_REQUIRED":
                 review_required_count += 1
@@ -99,5 +105,6 @@ class BenchmarkRunner:
         results["review_required_rate"] = review_required_count / len(dataset)
         results["exact_match_accuracy"] = exact_matches / len(dataset)
         results["peak_memory_mb"] = peak_mem_mb
+        results["fast_pass_hit_rate"] = fast_pass_hits / len(dataset)
         
         return results

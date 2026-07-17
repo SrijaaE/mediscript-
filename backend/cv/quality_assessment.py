@@ -30,8 +30,10 @@ class ImageQualityAssessor:
         blur_score = min(laplacian_var / 1000.0, 1.0) * 100
         
         is_too_blurry = laplacian_var < 50.0  # Empirical threshold for extreme blur
-        is_too_dark = brightness < 40.0
-        is_too_bright = brightness > 240.0
+        is_too_dark = brightness < 20.0
+        # Standard white paper documents have high mean brightness (often > 240).
+        # Only reject if it's completely washed out (near 255).
+        is_too_bright = brightness > 253.0
         
         is_recoverable = not (is_too_blurry or is_too_dark or is_too_bright)
         

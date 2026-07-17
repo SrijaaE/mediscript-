@@ -55,11 +55,22 @@ async def process_prescription(file: UploadFile = File(...)):
     _, buffer = cv2.imencode('.jpg', enhanced_img)
     enhanced_b64 = base64.b64encode(buffer).decode('utf-8')
     
-    # 4. OCR Phase
-    ocr_results = process_full_image_ocr(enhanced_img)
+    # 4. OCR Phase (Cascading OQI Implementation)
+    ocr_response = process_full_image_ocr(enhanced_img)
+    
+    if ocr_response.get("branch") == "rejected":
+        return VerificationResponse(
+            status="error",
+            message=f"Image Quality Assessment Failed: {ocr_response.get('reason', 'Too Bright or Blurry')}",
+            quality_report=quality_report,
+            data={},
+            enhanced_image_base64=""
+        )
+        
+    ocr_results = ocr_response.get("results", [])
     
     # 5. Medical Intelligence Phase
-    medical_data = process_medical_entities(ocr_results)
+    medical_data = process_medical_entities(ocr_results, ocr_response)
     
     return VerificationResponse(
         status="success",

@@ -18,6 +18,13 @@ class Config:
     WEIGHT_PARSER = float(os.getenv("WEIGHT_PARSER", "0.20"))
     WEIGHT_VALIDATION = float(os.getenv("WEIGHT_VALIDATION", "0.50"))
     
+    # OCR Quality Index (OQI) Settings
+    OQI_THRESHOLD = float(os.getenv("OQI_THRESHOLD", "0.85"))
+    OQI_WEIGHT_OCR = float(os.getenv("OQI_WEIGHT_OCR", "0.40"))
+    OQI_WEIGHT_RECOVERABILITY = float(os.getenv("OQI_WEIGHT_RECOVERABILITY", "0.30"))
+    OQI_WEIGHT_BBOX = float(os.getenv("OQI_WEIGHT_BBOX", "0.15"))
+    OQI_WEIGHT_COMPLETENESS = float(os.getenv("OQI_WEIGHT_COMPLETENESS", "0.15"))
+    
     # Penalties and Bonuses
     ALIAS_PENALTY = float(os.getenv("ALIAS_PENALTY", "0.05"))
     RXNORM_BONUS = float(os.getenv("RXNORM_BONUS", "0.05"))

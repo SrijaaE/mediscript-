@@ -41,9 +41,10 @@ def extract_text_from_regions(regions: Dict[str, np.ndarray]) -> List[Dict[str, 
                 })
         return results
 
-def process_full_image_ocr(image: np.ndarray) -> List[Dict[str, Any]]:
+def process_full_image_ocr(image: np.ndarray) -> Dict[str, Any]:
     """
     Facade fallback routing for full image OCR.
+    Now returns a dict containing results, OQI, branch, and reason.
     """
     if OCR_ENGINE == "paddle":
         from ocr.paddle_extraction import process_full_image_ocr_paddle
@@ -58,6 +59,13 @@ def process_full_image_ocr(image: np.ndarray) -> List[Dict[str, Any]]:
                 "region": "full_page",
                 "text": text,
                 "ocr_confidence": float(confidence),
-                "bounding_box": clean_bbox
+                "bounding_box": clean_bbox,
+                "normalized_bounding_box": [[0.0,0.0],[0.0,0.0],[0.0,0.0],[0.0,0.0]], # EasyOCR fallback dummy
+                "cv_pipeline": "easyocr_baseline"
             })
-        return results
+        return {
+            "results": results,
+            "oqi": 0.0,
+            "branch": "easyocr",
+            "reason": "EasyOCR executed directly."
+        }

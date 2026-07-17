@@ -8,6 +8,9 @@ class RecoverabilityEngine:
     Prevents hallucinated matches from Garbage OCR (e.g., 'W_', 'Hhh', 'Ku Vu').
     """
     
+    # White list of vital 1-2 letter clinical acronyms to preserve
+    WHITELIST = {"IV", "PO", "BD", "OD", "IM", "SC", "OU", "OS", "XR", "ER", "SR", "PR", "Q", "H"}
+
     @staticmethod
     def assess_recoverability(text: str) -> str:
         """
@@ -18,8 +21,11 @@ class RecoverabilityEngine:
             
         clean_text = text.strip()
         
-        # 1. Too short (unless it's a very specific valid abbreviation, but usually < 3 letters is garbage)
-        # Note: Valid acronyms like "PCM" exist, so length 3 is the minimum safe boundary.
+        # 1. Whitelist bypass
+        if clean_text.upper() in RecoverabilityEngine.WHITELIST:
+            return "RECOVERABLE"
+        
+        # 2. Too short
         if len(clean_text) < 3:
             return "NON_RECOVERABLE"
             

@@ -19,9 +19,11 @@ class KnowledgeBaseService:
         db_dir = Path(__file__).parent.parent / "database"
         self.kb_path = db_dir / "medical_knowledge_base.json"
         self.entities_path = db_dir / "medical_entities.json"
+        self.ocr_aliases_path = db_dir / "ocr_aliases.json"
         
         self.drugs: Dict[str, Any] = {}
         self.non_drugs: Dict[str, Any] = {}
+        self.ocr_aliases: Dict[str, str] = {}
         self.surface_form_map: Dict[str, str] = {}
         
         self.load_data()
@@ -39,6 +41,12 @@ class KnowledgeBaseService:
                 self.non_drugs = json.load(f)
         except FileNotFoundError:
             self.non_drugs = {}
+            
+        try:
+            with open(self.ocr_aliases_path, "r", encoding="utf-8") as f:
+                self.ocr_aliases = json.load(f)
+        except FileNotFoundError:
+            self.ocr_aliases = {}
 
     def _build_surface_form_index(self):
         """
@@ -62,8 +70,9 @@ class KnowledgeBaseService:
             for alias in data.get("aliases", []):
                 self.surface_form_map[alias.upper()] = generic
                 
-            for err in data.get("ocr_errors", []):
-                self.surface_form_map[err.upper()] = generic
+        # Add dedicated OCR Aliases
+        for err, generic in self.ocr_aliases.items():
+            self.surface_form_map[err.upper()] = generic
 
     def get_surface_forms(self) -> List[str]:
         """Returns all searchable strings for RapidFuzz."""
