@@ -28,12 +28,10 @@ class ImageQualityAssessor:
         # Higher laplacian variance is better (less blurry).
         # We cap laplacian contribution at a reasonable max (e.g. 1000).
         blur_score = min(laplacian_var / 1000.0, 1.0) * 100
-        
-        is_too_blurry = laplacian_var < 50.0  # Empirical threshold for extreme blur
-        is_too_dark = brightness < 20.0
-        # Standard white paper documents have high mean brightness (often > 240).
-        # Only reject if it's completely washed out (near 255).
-        is_too_bright = brightness > 253.0
+        # Empirical quality threshold with contrast guards for digital and white-background prescriptions
+        is_too_blurry = laplacian_var < 2.0 and contrast < 5.0
+        is_too_dark = brightness < 10.0 and contrast < 0.5
+        is_too_bright = brightness > 254.8 and contrast < 0.5
         
         is_recoverable = not (is_too_blurry or is_too_dark or is_too_bright)
         

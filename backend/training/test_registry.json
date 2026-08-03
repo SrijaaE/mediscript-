@@ -1,0 +1,21 @@
+{
+  "exp_0001_svtr": {
+    "model_name": "exp_0001_svtr",
+    "architecture": "SVTR",
+    "checkpoint_path": "backend/training/checkpoints/exp_0001/best.pth",
+    "dataset_version": "Synthetic_v1",
+    "metrics": {
+      "cer": 0.12,
+      "wer": 0.28,
+      "ned": 0.0,
+      "exact_match": 0.52
+    },
+    "benchmarks": {
+      "latency_ms": 85.0,
+      "parameter_count": 12500000,
+      "model_size_mb": 48.5
+    },
+    "status": "PRODUCTION",
+    "created_date": "2026-08-03 11:53:21"
+  }
+}

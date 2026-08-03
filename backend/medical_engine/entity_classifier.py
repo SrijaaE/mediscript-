@@ -26,9 +26,8 @@ class EntityClassifier:
         if not re.search(r'[a-zA-Z]', clean_text):
             return False
             
-        # Blacklist common non-medicine header terms
-        # Removed strict word boundaries on some terms to catch fused OCR like "MBBSMD" or "DrNGupta"
-        blacklist_pattern = r'(?i)(\bdr\.?\b|\bmbbs\b|\bmd\b|clinic|hospital|pharma|\breg\b|\bdate\b|\bname\b|\bage\b|\bsex\b|mbbs|m\.d\.)'
+        # Blacklist common non-medicine header terms & doctor credentials (including OCR typos like 'Dt', 'MOBSMD')
+        blacklist_pattern = r'(?i)(\bdr\.?\b|\bdt\.?\b|\bdoc(tor)?\b|\bm[bo]bs\b|\bmd\b|\bm\.d\.\b|\bms\b|\bbams\b|\bbhms\b|\bdnb\b|clinic|hospital|pharma|\breg\b|\bdate\b|\bname\b|\bage\b|\bsex\b|mbbsmd|mobsmd)'
         if re.search(blacklist_pattern, clean_text):
             return False
             

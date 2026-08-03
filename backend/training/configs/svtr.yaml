@@ -1,0 +1,7 @@
+# SVTR Configuration
+model_type: "svtr"
+encoder_type: "svtr_small"
+img_shape: [3, 48, 320]
+out_channels: 192
+character_dict_size: 97
+use_ctc: true

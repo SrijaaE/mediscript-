@@ -1,0 +1,9 @@
+# MediScript AI - Base System Configuration
+project_name: "MediScript AI Research Platform"
+version: "1.5.0"
+environment: "production"
+seed: 42
+checkpoint_dir: "backend/training/checkpoints"
+experiments_dir: "backend/training/experiments"
+reports_dir: "backend/training/reports"
+registry_file: "backend/training/registry.json"

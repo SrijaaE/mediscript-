@@ -1,0 +1,8 @@
+# PaddleOCR Configuration
+model_type: "paddleocr"
+det_algorithm: "DB"
+rec_algorithm: "SVTR_LCNet"
+use_angle_cls: true
+lang: "en"
+rec_image_shape: "3, 48, 320"
+drop_score: 0.5

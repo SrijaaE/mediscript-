@@ -1,0 +1,17 @@
+{
+  "Synthetic_v1": {
+    "version_name": "Synthetic_v1",
+    "dataset_dir": "datasets/synthetic_prescription_dataset",
+    "manifest_file": "labels.csv",
+    "description": "Synthetic Test Dataset",
+    "image_count": 13964,
+    "splits": {
+      "train": 11171,
+      "val": 1396,
+      "test": 1397
+    },
+    "sha256_hash": "babc75f1cca5145d",
+    "augmentation_version": "v1.0",
+    "created_date": "2026-08-03 11:53:21"
+  }
+}

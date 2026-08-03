@@ -13,12 +13,13 @@ def assess_quality(image: np.ndarray) -> dict:
         
     # Blur detection using variance of the Laplacian
     laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
-    is_blurry = laplacian_var < 100  # Threshold can be adjusted
+    contrast = np.std(gray)
+    is_blurry = laplacian_var < 2.0 and contrast < 5.0
     
     # Brightness detection
     mean_brightness = np.mean(gray)
-    is_too_dark = mean_brightness < 50
-    is_too_bright = mean_brightness > 200
+    is_too_dark = mean_brightness < 10.0 and contrast < 0.5
+    is_too_bright = mean_brightness > 254.8 and contrast < 0.5
     
     status = "Good"
     if is_blurry:

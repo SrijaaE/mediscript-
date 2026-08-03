@@ -1,0 +1,7 @@
+# TrOCR Configuration
+model_type: "trocr"
+model_name_or_path: "microsoft/trocr-base-stage1"
+decoder_start_token_id: 2
+vocab_size: 50265
+max_target_length: 64
+beam_size: 4
