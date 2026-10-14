@@ -126,19 +126,20 @@ class PrescriptionBlockBuilderV2:
         
         for item in sorted_items:
             bbox = item["bounding_box"]
-            text = item["text"]
+            text = item.get("text") or item.get("merged_text", "")
             
             # Skip obvious headers/signatures from becoming medicine blocks
             if re.search(header_pattern, text.strip()):
                 continue
                 
+            conf_val = item.get("confidence") if item.get("confidence") is not None else item.get("ocr_confidence", 0.9)
             if not current_block:
                 current_block = {
                     "block_id": block_id_counter,
                     "bounding_box": [list(pt) for pt in bbox],
                     "lines": [item],
                     "merged_text": text,
-                    "confidence": item["ocr_confidence"]
+                    "confidence": conf_val
                 }
                 block_id_counter += 1
                 continue
@@ -160,7 +161,10 @@ class PrescriptionBlockBuilderV2:
                 current_block["lines"].append(item)
                 current_block["merged_text"] += " " + text
                 
-                total_conf = sum(l["ocr_confidence"] for l in current_block["lines"])
+                total_conf = sum(
+                    l.get("confidence") if l.get("confidence") is not None else l.get("ocr_confidence", 0.9)
+                    for l in current_block["lines"]
+                )
                 current_block["confidence"] = total_conf / len(current_block["lines"])
                 
                 c_bbox[0][0] = min(c_bbox[0][0], bbox[0][0])

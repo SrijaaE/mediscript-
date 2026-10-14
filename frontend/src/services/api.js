@@ -18,14 +18,16 @@ export const exportPDFRequest = async (payload) => {
   });
   
   if (!res.ok) {
-    throw new Error("Failed to export PDF");
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to export PDF");
   }
   
   const blob = await res.blob();
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = "MediScript_Verified_Rx.pdf";
+  const isVerified = Boolean(payload.is_verified || payload.verified);
+  a.download = isVerified ? "MediScript_Verified_Rx.pdf" : "MediScript_Transcription_Draft.pdf";
   document.body.appendChild(a);
   a.click();
   window.URL.revokeObjectURL(url);

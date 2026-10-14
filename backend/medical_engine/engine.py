@@ -70,58 +70,90 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]], ocr_metadata_dic
                 continue
                 
             error_code = ErrorCode.NONE
+            review_reasons: List[str] = []
+            ranked_candidates = []
             
             # Module 5: Recoverability Check
             recoverability = RecoverabilityEngine.assess_recoverability(med_candidate)
             if recoverability == "NON_RECOVERABLE":
                 status = ClinicalStatus.REVIEW_REQUIRED
-                user_facing_name = None
+                user_facing_name = med_candidate
                 validated_med = med_candidate
                 val_conf = 0.0
                 rxnorm_id = ""
                 error_code = ErrorCode.NON_RECOVERABLE
-                
+                review_reasons.append(f"OCR output '{med_candidate}' flagged as non-recoverable noise.")
             else:
                 # 3. Validation Cascade (Ranked Candidates)
                 ranked_candidates = validate_and_rank_candidates(med_candidate)
             
                 if not ranked_candidates:
                     status = ClinicalStatus.REVIEW_REQUIRED
-                    user_facing_name = None
+                    user_facing_name = med_candidate
                     validated_med = med_candidate
                     val_conf = 0.0
                     rxnorm_id = ""
                     error_code = ErrorCode.NO_KB_MATCH
+                    review_reasons.append(f"No matching medication found in formulary knowledge base for '{med_candidate}'.")
                 else:
                     top_match = ranked_candidates[0]
                     validated_med = top_match["candidate"]
                     val_conf = top_match["score"]
                     rxnorm_id = top_match["rxnorm_id"]
+                    user_facing_name = validated_med
+                    
+                    if val_conf < config.CONFIDENCE_REVIEW_THRESHOLD:
+                        review_reasons.append(
+                            f"Identity match confidence ({val_conf*100:.1f}%) is below clinical review threshold ({config.CONFIDENCE_REVIEW_THRESHOLD*100:.0f}%)."
+                        )
             
             # 4. Clinical Dose Plausibility Check
             clinical_val = DoseChecker.check_dose(validated_med, tokens["strength"])
+            dose_sev = clinical_val.get("severity", "NOT_ASSESSED")
+            dose_msg = clinical_val.get("message", "")
             
-            # Determine user-facing name vs backend state
-            if error_code == ErrorCode.NONE and val_conf >= config.CONFIDENCE_REVIEW_THRESHOLD:
+            # 5. Clinical Safety Decision Flow
+            # Strict safety hierarchy:
+            # - CRITICAL: Overdose or critical safety hazard. NEVER overwritten by successful identity match.
+            # - NON_RECOVERABLE or NO_KB_MATCH: Identity cannot be established -> REVIEW_REQUIRED.
+            # - Low confidence: val_conf < threshold -> REVIEW_REQUIRED.
+            # - WARNING: Low dose or unit issue -> WARNING.
+            # - NOT_ASSESSED / UNKNOWN: Reference limits missing or 0-0 -> NOT_ASSESSED (cannot certify as safe).
+            # - SAFE: High-confidence identity AND dose within established safe bounds -> SAFE.
+            if dose_sev == "CRITICAL":
+                status = ClinicalStatus.CRITICAL
+                review_reasons.append(f"CRITICAL DOSE ALERT: {dose_msg}")
+            elif error_code == ErrorCode.NON_RECOVERABLE:
+                status = ClinicalStatus.REVIEW_REQUIRED
+            elif error_code == ErrorCode.NO_KB_MATCH:
+                status = ClinicalStatus.REVIEW_REQUIRED
+            elif val_conf < config.CONFIDENCE_REVIEW_THRESHOLD:
+                status = ClinicalStatus.REVIEW_REQUIRED
+            elif dose_sev == "WARNING":
+                status = ClinicalStatus.WARNING
+                review_reasons.append(f"DOSE WARNING: {dose_msg}")
+            elif dose_sev in ("NOT_ASSESSED", "UNKNOWN"):
+                status = ClinicalStatus.NOT_ASSESSED
+                review_reasons.append(f"DOSE UNVERIFIED: {dose_msg}")
+            elif dose_sev == "SAFE":
                 status = ClinicalStatus.SAFE
-                user_facing_name = validated_med
             else:
                 status = ClinicalStatus.REVIEW_REQUIRED
-                user_facing_name = None
+                review_reasons.append(f"Unverified dose: {dose_msg}")
+
+            requires_review = (status != ClinicalStatus.SAFE)
                 
-            # 7. Explainable AI 2.0 (Evidence Chain)
-            
+            # 7. Explainable AI (Evidence Chain & Reasoning)
             alias_used = (error_code == ErrorCode.NONE and user_facing_name and med_candidate.lower() != user_facing_name.lower())
             
-            # Helper to generate XAI String
             if error_code == ErrorCode.NON_RECOVERABLE:
-                reason_str = f"OCR output '{med_candidate}' flagged as garbage. Rejected to prevent hallucination."
+                reason_str = f"OCR output '{med_candidate}' flagged as non-recoverable noise."
             elif error_code == ErrorCode.NO_KB_MATCH:
                 reason_str = f"No valid clinical alias found for '{med_candidate}'."
             elif error_code == ErrorCode.ROUTE_CONFLICT:
                 reason_str = f"Route '{tokens.get('route')}' mathematically conflicts with instruction logic."
             elif alias_used:
-                reason_str = f"'{med_candidate}' resolved deterministically to generic '{validated_med}' via clinical alias."
+                reason_str = f"'{med_candidate}' resolved to canonical formulary entry '{validated_med}' via alias/Levenshtein matching."
             else:
                 reason_str = f"Matched '{med_candidate}' to '{validated_med}' with {val_conf*100:.1f}% confidence."
 
@@ -143,6 +175,15 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]], ocr_metadata_dic
                     transformation_applied="Levenshtein Match",
                     reason=reason_str,
                     latency_ms=1.4
+                ),
+                EvidenceChainStep(
+                    stage=PipelineStage.PIPELINE_CLINICAL,
+                    module="Clinical Dose Checker",
+                    input_text=f"{validated_med} {tokens.get('strength', '')}".strip(),
+                    output_text=f"Status: {status.value} (Dose: {dose_sev})",
+                    transformation_applied="Dose Boundary Check",
+                    reason=dose_msg,
+                    latency_ms=1.1
                 )
             ]
             
@@ -187,9 +228,20 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]], ocr_metadata_dic
                 recoverability_score=ConfidenceScoreBreakdown(1.0, 1.0, 0.1, 0.1),
                 kb_score=ConfidenceScoreBreakdown(1.0 if alias_used else val_conf, val_conf, 0.3, val_conf * 0.3),
                 rapidfuzz_score=ConfidenceScoreBreakdown(val_conf, val_conf, 0.2, val_conf * 0.2),
-                clinical_score=ConfidenceScoreBreakdown(1.0, 1.0, 0.2, 0.2),
+                clinical_score=ConfidenceScoreBreakdown(1.0 if dose_sev == "SAFE" else 0.5, 1.0 if dose_sev == "SAFE" else 0.5, 0.2, 0.2 if dose_sev == "SAFE" else 0.1),
                 overall_score=val_conf
             )
+
+            explanation = {
+                "original_ocr": original_text,
+                "extracted_candidate": med_candidate,
+                "rapidfuzz_match": validated_med if error_code == ErrorCode.NONE else None,
+                "confidence": val_conf,
+                "ranked_candidates": [
+                    {"name": c.get("candidate", ""), "score": round(c.get("score", 0.0) * 100, 1)}
+                    for c in ranked_candidates
+                ]
+            }
             
             entity = MedicineEntity(
                 medicine_name=med_candidate,
@@ -207,26 +259,33 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]], ocr_metadata_dic
                 error_code=error_code,
                 ocr_metadata=ocr_meta,
                 confidence_metrics=conf_mets,
-                evidence_chain=evidence_chain
+                evidence_chain=evidence_chain,
+                raw_ocr_text=original_text,
+                clinical_validation=clinical_val,
+                requires_manual_review=requires_review,
+                review_reasons=review_reasons,
+                ocr_confidence=ocr_conf,
+                validation_confidence=val_conf,
+                final_confidence=val_conf,
+                bounding_box=bounding_box,
+                explanation=explanation
             )
             
             extracted_medicines.append(entity)
             
-    # Mocking patient data for completeness checker
-    patient_data = {
-        "patient_name": "John Doe",  
-        "doctor_name": "Dr. Smith",  
-        "date": "2026-07-11"        
-    }
+    # Honest Completeness Check (no fake patient/doctor metadata)
+    patient_data = {}
     
     # 8. Consistency & Completeness Validation
     completeness_data = CompletenessEngine.check_completeness(extracted_medicines, patient_data)
     consistency_conflicts = ConsistencyEngine.evaluate_consistency(extracted_medicines)
     
-    # Calculate average confidence
-    avg_conf = 0.0
+    # Calculate average confidence across extracted medicines
+    avg_conf = None
     if extracted_medicines:
-        avg_conf = sum(m.confidence_metrics.overall_score for m in extracted_medicines if m.confidence_metrics) / len(extracted_medicines)
+        valid_scores = [m.confidence_metrics.overall_score for m in extracted_medicines if m.confidence_metrics and m.confidence_metrics.overall_score is not None]
+        if valid_scores:
+            avg_conf = sum(valid_scores) / len(valid_scores)
     
     # 9. Clinical Decision Report Generation
     clinical_report = AlertEngine.generate_report(
@@ -264,7 +323,12 @@ def process_medical_entities(ocr_results: List[Dict[str, Any]], ocr_metadata_dic
         execution_trace=[],
         clinical_decision_report=asdict(internal_result.clinical_report),
         benchmark_snapshot=None,
-        extensions={}
+        extensions={
+            "patient_name": "NOT DETECTED",
+            "doctor_name": "NOT DETECTED",
+            "is_draft": True,
+            "clinical_disclaimer": "AI transcription draft. Not clinically certified without licensed human review."
+        }
     )
     
     return asdict(response)

@@ -10,7 +10,7 @@ export default function PipelineSummary({ metrics, isProcessing }) {
 
   const latency = metrics?.latency || 0;
   const regions = metrics?.ocrRegions || 0;
-  const avgConf = metrics?.avgConfidence ? (metrics.avgConfidence * 100).toFixed(1) : 0;
+  const avgConf = metrics?.avgConfidence != null ? (metrics.avgConfidence * 100).toFixed(1) : null;
   const reviewCount = metrics?.needsReview || 0;
 
   return (
@@ -28,9 +28,9 @@ export default function PipelineSummary({ metrics, isProcessing }) {
           />
           <MetricCard 
             title="OQI (Quality)" 
-            value={isProcessing ? '---' : `${avgConf}%`}
+            value={isProcessing ? '---' : (avgConf != null ? `${avgConf}%` : 'NOT ASSESSED')}
             icon={Activity} 
-            className={`shadow-none ${!isProcessing && avgConf >= 85 ? 'border-safe/20 text-safe' : 'border-review/20 text-review'}`}
+            className={`shadow-none ${!isProcessing && avgConf != null && Number(avgConf) >= 85 ? 'border-safe/20 text-safe' : 'border-review/20 text-review'}`}
           />
           <MetricCard 
             title="Entities Found" 

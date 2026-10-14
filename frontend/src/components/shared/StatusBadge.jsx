@@ -14,20 +14,20 @@ export default function StatusBadge({ variant = BadgeVariant.INFO, children, cla
   const getVariantStyles = (v) => {
     switch (v) {
       case BadgeVariant.SAFE:
-        return 'bg-safe-glow text-safe border-safe/30';
+        return 'bg-[var(--safe-bg)] text-[var(--safe)] border-[var(--safe-border)]';
       case BadgeVariant.REVIEW:
-        return 'bg-review-glow text-review border-review/30';
+        return 'bg-[var(--review-bg)] text-[var(--review)] border-[var(--review-border)]';
       case BadgeVariant.CRITICAL:
-        return 'bg-critical-glow text-critical border-critical/30';
+        return 'bg-[var(--critical-bg)] text-[var(--critical)] border-[var(--critical-border)]';
       case BadgeVariant.INFO:
       default:
-        return 'bg-info-glow text-info border-info/30';
+        return 'bg-[var(--info-bg)] text-[var(--info)] border-[var(--info-border)]';
     }
   };
 
   return (
     <span className={cn(
-      "inline-flex items-center px-2.5 py-1 border rounded-full text-xs font-semibold uppercase tracking-wider",
+      "inline-flex items-center px-2 py-0.5 border rounded text-[0.7rem] font-semibold tracking-wide",
       getVariantStyles(variant),
       className
     )}>

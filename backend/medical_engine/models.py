@@ -13,6 +13,7 @@ class ClinicalStatus(str, Enum):
     REVIEW_REQUIRED = "REVIEW_REQUIRED"
     CRITICAL = "CRITICAL"
     FAILED = "FAILED"
+    NOT_ASSESSED = "NOT_ASSESSED"
 
 class ExecutionStatus(str, Enum):
     SUCCESS = "SUCCESS"
@@ -193,14 +194,14 @@ class ClinicalAlert:
 
 @dataclass
 class ClinicalDecisionReport:
-    overall_status: ClinicalStatus
-    confidence_level: ConfidenceLevel
-    clinical_safety_score: float
-    completeness_score: float
-    warnings: List[ClinicalAlert]
-    critical_alerts: List[ClinicalAlert]
-    review_required: bool
-    recommendation: RecommendationAction
+    overall_status: ClinicalStatus = ClinicalStatus.REVIEW_REQUIRED
+    confidence_level: ConfidenceLevel = ConfidenceLevel.LOW
+    clinical_safety_score: Optional[float] = None
+    completeness_score: Optional[float] = None
+    warnings: List[ClinicalAlert] = field(default_factory=list)
+    critical_alerts: List[ClinicalAlert] = field(default_factory=list)
+    review_required: bool = True
+    recommendation: RecommendationAction = RecommendationAction.REVIEW
     review_reason: Optional[str] = None
 
 # ==========================================
@@ -211,7 +212,7 @@ class ClinicalDecisionReport:
 class MedicineEntity:
     medicine_name: str = ""
     validated_name: Optional[str] = None
-    status: ClinicalStatus = ClinicalStatus.SAFE
+    status: ClinicalStatus = ClinicalStatus.REVIEW_REQUIRED
     is_plausible: bool = True
     backend_candidate: str = ""
     rxnorm_id: str = ""
@@ -227,6 +228,17 @@ class MedicineEntity:
     confidence_metrics: Optional[ConfidenceMetrics] = None
     evidence_chain: List[EvidenceChainStep] = field(default_factory=list)
     error_code: ErrorCode = ErrorCode.NONE
+
+    # Contract & Safety Fields
+    raw_ocr_text: str = ""
+    clinical_validation: Optional[Dict[str, Any]] = None
+    requires_manual_review: bool = True
+    review_reasons: List[str] = field(default_factory=list)
+    ocr_confidence: Optional[float] = None
+    validation_confidence: Optional[float] = None
+    final_confidence: Optional[float] = None
+    bounding_box: List[List[float]] = field(default_factory=list)
+    explanation: Optional[Dict[str, Any]] = None
 
 # ==========================================
 # 4. INTERNAL & PUBLIC MODELS

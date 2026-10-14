@@ -82,16 +82,25 @@ async def process_prescription(file: UploadFile = File(...)):
 
 @app.post("/api/export-pdf")
 async def export_pdf(data: dict):
-    # Expects a JSON payload with patient_name, doctor_name, and medicines array
+    # Expects JSON payload with patient_name, doctor_name, medicines array, and optional is_verified flag
+    is_verified = bool(data.get("is_verified", False) or data.get("verified", False))
+    medicines = data.get("medicines", [])
+    clinical_report = data.get("clinical_decision_report")
+    
     try:
         pdf_bytes = generate_prescription_pdf(
             patient_name=data.get("patient_name", ""),
             doctor_name=data.get("doctor_name", ""),
-            medicines=data.get("medicines", [])
+            medicines=medicines,
+            is_verified=is_verified,
+            clinical_report=clinical_report
         )
+        filename = "verified_prescription.pdf" if is_verified else "prescription_draft.pdf"
         return Response(content=pdf_bytes, media_type="application/pdf", headers={
-            "Content-Disposition": "attachment; filename=prescription.pdf"
+            "Content-Disposition": f"attachment; filename={filename}"
         })
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

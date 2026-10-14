@@ -7,62 +7,125 @@ class DoseChecker:
     def check_dose(medicine_name: str, extracted_strength: str) -> Dict[str, Any]:
         """
         Validates the extracted dose against clinical safety bounds.
+        Returns both top-level and nested dose_validation attributes for consistent contract access.
         """
-        result = {
-            "dose_validation": {
-                "severity": "UNKNOWN",
-                "detected_dose": extracted_strength or "None",
-                "reason": "No dosage strength detected" if not extracted_strength else "Medicine not in clinical safety database.",
-                "expected_range": "N/A",
-                "recommendation": "Manual pharmacist review recommended."
-            }
-        }
-        
+        severity = "NOT_ASSESSED"
+        status = "UNESTABLISHED_LIMITS"
+        detected_dose = extracted_strength or "None"
+        reason = "No dosage strength detected in transcription." if not extracted_strength else "Medicine not in clinical safety database."
+        expected_range = "NOT ESTABLISHED"
+        max_dose = "NOT ESTABLISHED"
+        recommendation = "Independent clinical/pharmacist verification required prior to dispensing."
+
         if not medicine_name or not extracted_strength:
-            return result
+            return DoseChecker._build_result(
+                severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+            )
             
         kb_service = KnowledgeBaseService()
         drug_data = kb_service.get_drug(medicine_name)
         
         if not drug_data or drug_data.get("dose_min") is None or drug_data.get("dose_max") is None:
-            result["dose_validation"]["reason"] = "Dose range unavailable in knowledge base"
-            return result
+            reason = "Dose reference limits are unavailable in formulary database."
+            return DoseChecker._build_result(
+                severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+            )
             
+        bounds_min = float(drug_data.get("dose_min", 0))
+        bounds_max = float(drug_data.get("dose_max", 0))
+        bounds_unit = drug_data.get("dose_unit", "").lower()
+        
+        # When bounds are 0-0, the knowledge base has no established clinical limits
+        if bounds_min <= 0 and bounds_max <= 0:
+            severity = "NOT_ASSESSED"
+            status = "UNESTABLISHED_LIMITS"
+            reason = "Dose reference bounds are unestablished (0-0) in formulary knowledge base."
+            expected_range = "NOT ESTABLISHED"
+            max_dose = "NOT ESTABLISHED"
+            recommendation = "Prescriber/Pharmacist must independently verify dosage prior to dispensing."
+            return DoseChecker._build_result(
+                severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+            )
+
         bounds = {
-            "min": drug_data["dose_min"],
-            "max": drug_data["dose_max"],
-            "unit": drug_data.get("dose_unit", "").lower()
+            "min": bounds_min,
+            "max": bounds_max,
+            "unit": bounds_unit
         }
         
-        expected_str = f"{bounds['min']} - {bounds['max']} {bounds['unit']}"
-        result["dose_validation"]["expected_range"] = expected_str
+        expected_range = f"{bounds['min']} - {bounds['max']} {bounds['unit']}"
+        max_dose = f"{bounds['max']} {bounds['unit']}"
         
         # Parse extracted strength
         match = re.search(r'(\d+(?:\.\d+)?)\s*([a-zA-Z%]+)', extracted_strength.lower())
         if not match:
-            result["dose_validation"]["reason"] = "Could not parse extracted strength format."
-            return result
+            severity = "NOT_ASSESSED"
+            status = "PARSE_ERROR"
+            reason = f"Could not parse extracted strength format: '{extracted_strength}'."
+            return DoseChecker._build_result(
+                severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+            )
             
         val = float(match.group(1))
         unit = match.group(2).strip()
         
         if unit != bounds["unit"]:
-            result["dose_validation"]["severity"] = "WARNING"
-            result["dose_validation"]["reason"] = f"Unit mismatch. Expected {bounds['unit']}, got {unit}."
-            result["dose_validation"]["recommendation"] = "Verify unit conversion carefully."
-            return result
+            severity = "WARNING"
+            status = "UNIT_MISMATCH"
+            reason = f"Unit mismatch: extracted '{unit}', formulary reference expects '{bounds['unit']}'."
+            recommendation = "Verify unit conversion carefully before proceeding."
+            return DoseChecker._build_result(
+                severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+            )
             
-        if val < bounds["min"]:
-            result["dose_validation"]["severity"] = "CRITICAL"
-            result["dose_validation"]["reason"] = f"Dose ({val}{unit}) is BELOW minimum safe threshold."
-            result["dose_validation"]["recommendation"] = f"Alert Prescriber: Dose is sub-therapeutic. Expected >={bounds['min']}{bounds['unit']}."
-        elif val > bounds["max"]:
-            result["dose_validation"]["severity"] = "CRITICAL"
-            result["dose_validation"]["reason"] = f"Dose ({val}{unit}) is ABOVE maximum safe threshold."
-            result["dose_validation"]["recommendation"] = f"Alert Prescriber: Potential overdose. Expected <={bounds['max']}{bounds['unit']}."
+        if val > bounds["max"]:
+            severity = "CRITICAL"
+            status = "OVERDOSE"
+            reason = f"Prescribed dose ({val} {unit}) exceeds maximum established reference dose ({bounds['max']} {bounds['unit']}). Potential overdose hazard."
+            recommendation = "Do NOT dispense. Immediate prescriber consultation required."
+        elif bounds["min"] > 0 and val < bounds["min"]:
+            severity = "WARNING"
+            status = "UNDERDOSE"
+            reason = f"Prescribed dose ({val} {unit}) is below standard formulary reference threshold ({bounds['min']} {bounds['unit']})."
+            recommendation = "Verify dose with prescriber (potential sub-therapeutic dose)."
         else:
-            result["dose_validation"]["severity"] = "SAFE"
-            result["dose_validation"]["reason"] = "Dose is within normal clinical limits."
-            result["dose_validation"]["recommendation"] = "Proceed with dispensing."
+            severity = "SAFE"
+            status = "VALID"
+            reason = f"Prescribed dose ({val} {unit}) is within standard formulary reference range ({bounds['min']} - {bounds['max']} {bounds['unit']})."
+            recommendation = "Dose within established formulary reference limits."
             
-        return result
+        return DoseChecker._build_result(
+            severity, status, detected_dose, reason, expected_range, max_dose, recommendation
+        )
+
+    @staticmethod
+    def _build_result(
+        severity: str,
+        status: str,
+        detected_dose: str,
+        reason: str,
+        expected_range: str,
+        max_dose: str,
+        recommendation: str
+    ) -> Dict[str, Any]:
+        nested = {
+            "severity": severity,
+            "status": status,
+            "detected_dose": detected_dose,
+            "reason": reason,
+            "message": reason,
+            "expected_range": expected_range,
+            "max_dose": max_dose,
+            "recommendation": recommendation
+        }
+        return {
+            "severity": severity,
+            "status": status,
+            "message": reason,
+            "reason": reason,
+            "detected_dose": detected_dose,
+            "expected_range": expected_range,
+            "max_dose": max_dose,
+            "recommendation": recommendation,
+            "dose_validation": nested
+        }

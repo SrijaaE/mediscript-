@@ -45,47 +45,82 @@ class AlertEngine:
                 
         # 3. Process Dose Alerts from Medicines
         for med in medicines:
-            med_name = med.validated_name or med.medicine_name or "Unknown"
-            dose_val = med.clinical_validation.get("dose_validation", {}) if hasattr(med, 'clinical_validation') and med.clinical_validation else {}
+            if isinstance(med, dict):
+                med_name = med.get("validated_name") or med.get("medicine_name") or "Unknown"
+                clinical_val = med.get("clinical_validation") or {}
+                med_status = med.get("status")
+            else:
+                med_name = getattr(med, 'validated_name', None) or getattr(med, 'medicine_name', None) or "Unknown"
+                clinical_val = getattr(med, 'clinical_validation', None) or {}
+                med_status = getattr(med, 'status', None)
+                
+            dose_sev = clinical_val.get("severity") or (clinical_val.get("dose_validation") or {}).get("severity")
+            dose_msg = (
+                clinical_val.get("message") or 
+                clinical_val.get("reason") or 
+                (clinical_val.get("dose_validation") or {}).get("reason") or 
+                (clinical_val.get("dose_validation") or {}).get("message") or 
+                ""
+            )
             
-            if dose_val.get("severity") == "CRITICAL":
+            if dose_sev == "CRITICAL" or med_status == ClinicalStatus.CRITICAL:
                 critical_alerts.append(ClinicalAlert(
                     severity=ClinicalStatus.CRITICAL,
                     medicine=med_name,
-                    message=f"Dose {med.strength} exceeds max safe dose of {dose_val.get('max_dose', 'Unknown')}",
-                    action_required="Do NOT dispense. Immediate doctor consultation required."
+                    message=dose_msg or "Dose exceeds maximum established reference dose. Potential overdose hazard.",
+                    action_required="Do NOT dispense. Immediate prescriber consultation required."
                 ))
-                
-            elif dose_val.get("severity") == "WARNING":
+            elif dose_sev == "WARNING" or med_status == ClinicalStatus.WARNING:
                 warnings.append(ClinicalAlert(
                     severity=ClinicalStatus.WARNING,
                     medicine=med_name,
-                    message="Dose out of standard range.",
-                    action_required="Pharmacist to verify dosage."
+                    message=dose_msg or "Dose out of standard formulary reference range.",
+                    action_required="Pharmacist to verify dosage with prescriber."
+                ))
+            elif dose_sev in ("NOT_ASSESSED", "UNKNOWN") or med_status == ClinicalStatus.NOT_ASSESSED:
+                warnings.append(ClinicalAlert(
+                    severity=ClinicalStatus.WARNING,
+                    medicine=med_name,
+                    message=dose_msg or "Dose reference bounds are unestablished in formulary knowledge base.",
+                    action_required="Pharmacist to verify safe dosing against clinical formulary."
                 ))
                 
-        # 4. Determine Overall Status & Reason
-        overall_status = ClinicalStatus.SAFE
-        review_required = False
-        review_reason = None
-        
-        if len(critical_alerts) > 0:
-            overall_status = ClinicalStatus.CRITICAL
-            review_required = True
-            review_reason = "Critical clinical safety conflicts detected."
-        elif len(warnings) > 2:
-            overall_status = ClinicalStatus.WARNING
-            review_required = True
-            review_reason = "Multiple missing fields or dose warnings detected."
-        elif any(med.status == ClinicalStatus.REVIEW_REQUIRED for med in medicines):
+        # 4. Determine Overall Status & Reason (Defensive: Never default unassessed/missing to SAFE)
+        def _get_status(m):
+            s = m.get("status") if isinstance(m, dict) else getattr(m, 'status', None)
+            return s.value if hasattr(s, 'value') else s
+
+        if not medicines:
             overall_status = ClinicalStatus.REVIEW_REQUIRED
             review_required = True
-            review_reason = "One or more medicines failed structural extraction or validation."
+            review_reason = "No prescription medications detected in document."
+        elif len(critical_alerts) > 0 or any(_get_status(m) == ClinicalStatus.CRITICAL.value for m in medicines):
+            overall_status = ClinicalStatus.CRITICAL
+            review_required = True
+            review_reason = "Critical clinical safety alerts detected (overdose hazard or severe conflict)."
+        elif any(_get_status(m) == ClinicalStatus.REVIEW_REQUIRED.value for m in medicines):
+            overall_status = ClinicalStatus.REVIEW_REQUIRED
+            review_required = True
+            review_reason = "One or more medications require clinical verification before dispensing."
+        elif len(warnings) > 0 or any(_get_status(m) == ClinicalStatus.WARNING.value for m in medicines):
+            overall_status = ClinicalStatus.WARNING
+            review_required = True
+            review_reason = "Clinical warnings or unassessed dose limits detected."
+        else:
+            all_safe = all(_get_status(m) == ClinicalStatus.SAFE.value for m in medicines)
+            if all_safe and len(warnings) == 0 and len(critical_alerts) == 0:
+                overall_status = ClinicalStatus.SAFE
+                review_required = False
+                review_reason = None
+            else:
+                overall_status = ClinicalStatus.REVIEW_REQUIRED
+                review_required = True
+                review_reason = "Prescription items have unverified parameters."
             
         # 5. Determine Confidence Band
-        if average_confidence >= 0.85:
+        if average_confidence is not None and average_confidence >= 0.85:
             conf_band = ConfidenceLevel.HIGH
-        elif average_confidence >= 0.60:
+        elif average_confidence is not None and average_confidence >= 0.60:
             conf_band = ConfidenceLevel.MEDIUM
         else:
             conf_band = ConfidenceLevel.LOW
@@ -95,19 +130,21 @@ class AlertEngine:
                 review_reason = "Overall OCR confidence is too low for safe inference."
             
         # 6. Recommendation Action
-        if review_required:
-            if overall_status == ClinicalStatus.CRITICAL:
-                rec = RecommendationAction.REJECT
-            else:
-                rec = RecommendationAction.REVIEW
+        if overall_status == ClinicalStatus.CRITICAL:
+            rec = RecommendationAction.REJECT
+        elif review_required:
+            rec = RecommendationAction.REVIEW
         else:
             rec = RecommendationAction.APPROVE
 
         # Calculate clinical safety score based on alerts
-        safety_score = 1.0
-        safety_score -= (len(critical_alerts) * 0.40)
-        safety_score -= (len(warnings) * 0.10)
-        safety_score = max(0.0, safety_score)
+        if not medicines or average_confidence is None:
+            safety_score = None
+        else:
+            safety_score = 1.0
+            safety_score -= (len(critical_alerts) * 0.40)
+            safety_score -= (len(warnings) * 0.10)
+            safety_score = max(0.0, safety_score)
         
         return ClinicalDecisionReport(
             overall_status=overall_status,

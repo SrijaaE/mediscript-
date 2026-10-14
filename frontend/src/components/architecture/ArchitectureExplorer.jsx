@@ -75,18 +75,18 @@ export default function ArchitectureExplorer() {
                 <span className="font-mono text-sm text-primary">{activeNode.module}</span>
               </div>
               
-              <div className="p-4 bg-white/5 border border-panel-border rounded-md mt-2">
-                <p className="text-sm text-muted leading-relaxed">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-md mt-2">
+                <p className="text-sm text-slate-700 leading-relaxed">
                   {activeNode.desc}
                 </p>
               </div>
               
               <div className="grid grid-cols-2 gap-4 mt-4">
-                <div className="p-4 bg-panel-bg border border-panel-border rounded-md flex flex-col gap-1">
+                <div className="p-4 bg-white border border-slate-200 rounded-md shadow-sm flex flex-col gap-1">
                   <span className="text-xs uppercase text-muted font-bold tracking-wider">Execution Latency</span>
-                  <span className="font-mono text-lg font-bold">{activeNode.latency}ms</span>
+                  <span className="font-mono text-lg font-bold text-slate-900">{activeNode.latency}ms</span>
                 </div>
-                <div className="p-4 bg-panel-bg border border-panel-border rounded-md flex flex-col gap-1">
+                <div className="p-4 bg-white border border-slate-200 rounded-md shadow-sm flex flex-col gap-1">
                   <span className="text-xs uppercase text-muted font-bold tracking-wider">Module Status</span>
                   <span className="font-mono text-lg font-bold text-safe">{activeNode.status}</span>
                 </div>
@@ -102,13 +102,13 @@ export default function ArchitectureExplorer() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   key={`flow-${activeNode.id}`}
-                  className="flex items-center gap-4 text-sm text-muted font-mono"
+                  className="flex items-center gap-3 text-sm text-slate-600 font-mono"
                >
-                 <span className="p-3 bg-white/5 rounded-md border border-panel-border">Input Payload</span>
-                 <ChevronRight className="text-primary" />
-                 <span className="p-3 bg-white/5 rounded-md border border-primary text-main shadow-[0_0_10px_var(--primary-glow)]">Processing...</span>
-                 <ChevronRight className="text-primary" />
-                 <span className="p-3 bg-white/5 rounded-md border border-panel-border">Output Object</span>
+                 <span className="p-3 bg-slate-50 rounded-md border border-slate-200">Input Payload</span>
+                 <ChevronRight className="text-primary" size={18} />
+                 <span className="p-3 bg-teal-50 rounded-md border border-teal-600 text-teal-900 font-semibold">Processing...</span>
+                 <ChevronRight className="text-primary" size={18} />
+                 <span className="p-3 bg-slate-50 rounded-md border border-slate-200">Output Object</span>
                </motion.div>
             </div>
           </GlassCard>

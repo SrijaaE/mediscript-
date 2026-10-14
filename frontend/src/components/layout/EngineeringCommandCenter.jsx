@@ -142,15 +142,15 @@ export default function EngineeringCommandCenter() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: idx * 0.15 }}
-                className="flex items-center gap-4 p-4 bg-white/5 border border-panel-border rounded-md"
+                className="flex items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-md"
               >
                 <div className="flex-1">
                   <div className="flex justify-between mb-2">
-                    <span className="font-semibold text-sm">{stage.name}</span>
+                    <span className="font-semibold text-sm text-slate-900">{stage.name}</span>
                     <span className="font-mono text-sm text-muted">{stage.module}</span>
                   </div>
                   {/* Waterfall Bar */}
-                  <div className="w-full h-1.5 bg-black/30 rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <motion.div 
                       initial={{ width: 0 }} 
                       animate={{ width: `${stage.pct}%` }} 

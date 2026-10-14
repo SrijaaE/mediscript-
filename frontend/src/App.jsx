@@ -138,11 +138,15 @@ function App() {
       const data = await processPrescriptionRequest(targetFile);
       
       if (data.status === "success") {
-          // Compute Mock Metrics from real data for the dashboard
-          const ocrRegions = data.data.medicines.length * 2 + 5;
-          const confidences = data.data.medicines.map(m => m.final_confidence);
-          const avgConf = confidences.reduce((a,b) => a+b, 0) / (confidences.length || 1);
-          const needsReview = data.data.medicines.filter(m => m.verification_required).length;
+          const medicines = data.data?.medicines || [];
+          const ocrRegions = medicines.length * 2 + 5;
+          const confidences = medicines
+            .map(m => (m.final_confidence != null ? m.final_confidence : m.confidence_metrics?.overall_score))
+            .filter(c => c != null && !isNaN(c));
+          const avgConf = confidences.length > 0
+            ? confidences.reduce((a, b) => a + b, 0) / confidences.length
+            : null;
+          const needsReview = medicines.filter(m => m.requires_manual_review || m.status !== 'SAFE').length;
 
           setResult({
             ...data,
@@ -179,28 +183,41 @@ function App() {
     processPrescription(null, true);
   };
 
-  const exportPDF = async () => {
+  const exportPDF = async (isVerified = false) => {
     if (!result) return;
     try {
       const payload = {
-        patient_name: result.patient_name || "John Doe",
-        doctor_name: result.doctor_name || "Dr. Smith",
-        medicines: result.data.medicines
+        patient_name: result.patient_name || result.data?.extensions?.patient_name || "",
+        doctor_name: result.doctor_name || result.data?.extensions?.doctor_name || "",
+        medicines: result.data.medicines,
+        clinical_decision_report: result.data.clinical_decision_report,
+        is_verified: isVerified
       };
       
       await exportPDFRequest(payload);
     } catch (err) {
       console.error(err);
-      alert("Error exporting PDF. Ensure backend is running.");
+      alert(err.message || "Error exporting PDF.");
     }
   };
 
-
   const handleVerifyMedicine = (index) => {
     setResult(prev => {
+      if (!prev || !prev.data || !prev.data.medicines) return prev;
       const newResult = { ...prev };
-      newResult.data.medicines[index].requires_manual_review = false;
-      newResult.data.medicines[index].status = "VERIFIED_MANUALLY";
+      const newMeds = [...newResult.data.medicines];
+      const targetMed = { ...newMeds[index] };
+      targetMed.requires_manual_review = false;
+      targetMed.status = "SAFE";
+      targetMed.review_reasons = (targetMed.review_reasons || []).concat(["Manually reviewed and verified by clinician."]);
+      newMeds[index] = targetMed;
+      newResult.data.medicines = newMeds;
+      
+      const newNeedsReview = newMeds.filter(m => m.requires_manual_review || m.status !== 'SAFE').length;
+      newResult.metrics = {
+        ...(newResult.metrics || {}),
+        needsReview: newNeedsReview
+      };
       return newResult;
     });
   };

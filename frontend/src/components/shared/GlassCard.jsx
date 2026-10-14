@@ -11,8 +11,8 @@ export default function GlassCard({ children, className, hover = false, ...props
   return (
     <div 
       className={cn(
-        "bg-panel-bg border border-panel-border rounded-md shadow-[0_4px_6px_-1px_rgba(0,0,0,0.2)]",
-        hover && "transition-colors duration-200 hover:border-muted/30",
+        "bg-white border border-[var(--panel-border)] rounded-md shadow-[var(--shadow-card)]",
+        hover && "transition-all duration-150 hover:border-slate-300 hover:shadow-[var(--shadow-hover)]",
         className
       )}
       {...props}

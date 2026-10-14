@@ -71,11 +71,11 @@ export default function BenchmarkDashboard() {
           <div className="flex-1 min-h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={KB_STATS} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="name" stroke="var(--text-muted)" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
                 <YAxis stroke="var(--text-muted)" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
                 <Tooltip 
-                  cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                  cursor={{ fill: 'rgba(0,0,0,0.03)' }}
                   contentStyle={{ backgroundColor: 'var(--panel-bg)', borderColor: 'var(--panel-border)', borderRadius: '8px' }}
                 />
                 <Bar dataKey="count" radius={[4, 4, 0, 0]}>
@@ -96,17 +96,17 @@ export default function BenchmarkDashboard() {
              The deterministic rule engine is capable of evaluating constraints such as maximum dosage limits and severe contraindications against the OpenFDA dataset automatically.
            </p>
            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-              <div className="p-4 bg-white/5 border border-panel-border rounded-lg text-center">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-center">
                 <span className="block text-3xl font-bold text-safe mb-1">0%</span>
-                <span className="text-xs text-muted uppercase tracking-wider">Hallucination Rate (Deterministic)</span>
+                <span className="text-xs text-muted uppercase tracking-wider font-semibold">Hallucination Rate (Deterministic)</span>
               </div>
-              <div className="p-4 bg-white/5 border border-panel-border rounded-lg text-center">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-center">
                 <span className="block text-3xl font-bold text-primary mb-1">&lt; 250ms</span>
-                <span className="text-xs text-muted uppercase tracking-wider">P95 Execution Latency</span>
+                <span className="text-xs text-muted uppercase tracking-wider font-semibold">P95 Execution Latency</span>
               </div>
-              <div className="p-4 bg-white/5 border border-panel-border rounded-lg text-center">
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-center">
                 <span className="block text-3xl font-bold text-info mb-1">O(1)</span>
-                <span className="text-xs text-muted uppercase tracking-wider">Alias Resolution Time</span>
+                <span className="text-xs text-muted uppercase tracking-wider font-semibold">Alias Resolution Time</span>
               </div>
            </div>
         </GlassCard>

@@ -8,8 +8,8 @@ export default function PipelineNode({ title, module, status, latency, isActive,
       whileHover={{ scale: 1.02 }}
       onClick={onClick}
       className={`
-        cursor-pointer p-4 rounded-lg border flex justify-between items-center transition-all duration-300
-        ${isActive ? 'bg-white/10 border-primary shadow-[0_0_15px_var(--primary-glow)]' : 'bg-panel-bg border-panel-border'}
+        cursor-pointer p-4 rounded-lg border flex justify-between items-center transition-all duration-200
+        ${isActive ? 'bg-teal-50 border-teal-700 shadow-sm ring-1 ring-teal-700' : 'bg-white border-slate-200 hover:border-slate-300 shadow-card'}
       `}
     >
       <div>
